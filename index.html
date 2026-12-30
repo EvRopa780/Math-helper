@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Математический помощник</title>
+    <style>
+        :root {
+            --bg: #f4f6f9;
+            --card: #ffffff;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #cbd5e1;
+            --accent-bg: #eff6ff;
+            --success: #16a34a;
+            --danger: #dc2626;
+        }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+        .app-container {
+            background: var(--card);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+            width: 100%;
+            max-width: 820px;
+            padding: 24px;
+        }
+        h1 { text-align: center; margin-top: 0; color: var(--primary); font-size: 24px; }
+
+        .tabs { display: flex; justify-content: center; margin-bottom: 20px; border-bottom: 2px solid var(--bg); flex-wrap: wrap; gap: 4px; }
+        .tab-btn { background: none; border: none; color: var(--muted); padding: 10px 16px; font-size: 15px; cursor: pointer; font-weight: 600; transition: 0.2s; border-radius: 8px 8px 0 0; border-bottom: 3px solid transparent; }
+        .tab-btn:hover { color: var(--text); background: #f8fafc; }
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--accent-bg); }
+
+        .mode-row { text-align: center; margin-bottom: 20px; }
+        .mode-row label { margin: 0 12px; cursor: pointer; font-weight: 500; }
+        .main-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+        .fraction-block { display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 14px; border-radius: 10px; border: 1px solid var(--border); }
+        .input-group { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        .input-group label { font-size: 12px; color: var(--muted); }
+        input[type="number"] { width: 60px; padding: 8px; font-size: 18px; text-align: center; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text); outline: none; }
+        input[type="text"] { padding: 8px; font-size: 18px; text-align: center; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text); outline: none; box-sizing: border-box; }
+        input[type="text"]:focus, input[type="number"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+        .decimal-input input { width: 150px; font-size: 20px; text-align: center; }
+        .fraction-line { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        .fraction-line hr { width: 80px; border: 1px solid var(--border); margin: 0; }
+        .operator-select { font-size: 22px; padding: 10px 24px; border-radius: 8px; border: none; background: var(--primary); color: #fff; cursor: pointer; font-weight: bold; outline: none; appearance: none; }
+        .equal-btn { font-size: 24px; padding: 10px 26px; border-radius: 8px; border: none; background: var(--success); color: #fff; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .equal-btn:hover { filter: brightness(0.92); }
+        .result-section { margin-top: 24px; padding-top: 18px; border-top: 2px dashed var(--border); text-align: center; }
+        .result-fraction { display: inline-flex; align-items: center; gap: 10px; font-size: 24px; background: #f8fafc; padding: 12px 24px; border-radius: 10px; border: 1px solid var(--primary); color: var(--primary); }
+        .result-whole { font-size: 28px; color: #b45309; font-weight: 700; }
+        .result-num-den { display: flex; flex-direction: column; align-items: center; }
+        .result-num-den span { line-height: 1.2; }
+        .result-num-den hr { width: 100%; border: 1px solid var(--primary); margin: 2px 0; }
+        .result-decimal { font-size: 22px; color: var(--primary); margin-bottom: 8px; font-weight: 600; }
+        .steps { margin-top: 14px; color: var(--muted); font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; max-height: 220px; overflow-y: auto; text-align: left; background: #f8fafc; padding: 12px; border-radius: 8px; border-left: 3px solid var(--primary); }
+        .clear-btn { margin-top: 16px; padding: 10px 20px; border: none; border-radius: 8px; background: #fee2e2; color: var(--danger); cursor: pointer; font-weight: 600; }
+        .clear-btn:hover { background: #fecaca; }
+        .copy-btn { display: none; margin-left: 12px; padding: 6px 14px; border: none; border-radius: 6px; background: #e2e8f0; color: var(--text); cursor: pointer; font-weight: 600; font-size: 13px; vertical-align: middle; transition: 0.2s; }
+        .copy-btn:hover { background: #cbd5e1; }
+        .hidden { display: none !important; }
+        .limit-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+        .equation-input { width: 100%; padding: 14px; font-size: 22px; text-align: center; border: 2px solid var(--primary); border-radius: 10px; background: #f8fafc; color: var(--text); outline: none; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-bottom: 14px; }
+        .solve-btn { width: 100%; padding: 14px; font-size: 18px; border-radius: 10px; border: none; background: var(--primary); color: #fff; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .solve-btn:hover { background: var(--primary-hover); }
+        .solution-text { font-size: 20px; color: var(--success); font-weight: 700; margin: 14px 0; text-align: center; }
+        .factors-hint { text-align: center; color: var(--muted); margin-bottom: 14px; font-size: 14px; }
+        .factors-hint code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: var(--primary); }
+
+        .p-scen-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+        .p-scen-btn { background: #fff; border: 1px solid var(--border); color: var(--muted); padding: 8px 12px; font-size: 13px; cursor: pointer; border-radius: 8px; transition: 0.2s; font-weight: 500; }
+        .p-scen-btn:hover { color: var(--text); border-color: var(--primary); }
+        .p-scen-btn.active { color: var(--primary); border-color: var(--primary); font-weight: 700; background: var(--accent-bg); }
+        .p-result-answer { font-size: 26px; color: var(--primary); font-weight: 700; margin: 12px 0; text-align: center; }
+        .p-dir-select { font-size: 16px; padding: 10px 18px; border-radius: 8px; border: none; background: var(--primary); color: #fff; cursor: pointer; font-weight: 600; }
+        .p-tip { text-align: center; color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+        .expr-input { width: 100%; padding: 14px; font-size: 24px; text-align: center; border: 2px solid var(--primary); border-radius: 10px; background: #f8fafc; color: var(--text); outline: none; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-bottom: 14px; }
+        .expr-calc-btn { width: 100%; padding: 14px; font-size: 18px; border-radius: 10px; border: none; background: var(--primary); color: #fff; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .expr-calc-btn:hover { background: var(--primary-hover); }
+        .expr-answer { font-size: 28px; color: var(--success); font-weight: 700; margin: 14px 0; text-align: center; }
+        .expr-tip { text-align: center; color: var(--muted); font-size: 12px; margin-top: 6px; }
+        .expr-note { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+        .fraction-line label { font-size: 12px; color: var(--muted); }
+        #frac-block-1 .input-group input[type="text"], #frac-block-2 .input-group input[type="text"] { width: 84px; font-size: 14px; padding: 5px; }
+        #frac-block-1 .fraction-line input[type="text"], #frac-block-2 .fraction-line input[type="text"] { width: 52px; font-size: 14px; padding: 5px; }
+        #geo-type { font-size: 14px; padding: 8px 14px; width: 280px; max-width: 100%; }
+        #geo-type option { font-size: 14px; }
+
+        /* Конвертер */
+        .conv-cat-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+        .conv-cat-btn { background: #fff; border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; font-size: 13px; cursor: pointer; border-radius: 8px; transition: .2s; font-weight: 500; }
+        .conv-cat-btn:hover { color: var(--text); border-color: var(--primary); }
+        .conv-cat-btn.active { color: var(--primary); border-color: var(--primary); font-weight: 700; background: var(--accent-bg); }
+        .conv-row { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+        .conv-field { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+        .conv-field label { font-size: 12px; color: var(--muted); }
+        .conv-field input { width: 150px; font-size: 20px; text-align: center; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); outline: none; }
+        .conv-field input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+        .conv-field select { width: 170px; font-size: 14px; padding: 8px; border-radius: 8px; border: none; background: var(--primary); color: #fff; font-weight: 600; outline: none; cursor: pointer; }
+        .conv-swap { font-size: 22px; padding: 8px 14px; border: none; border-radius: 8px; background: var(--primary); color: #fff; cursor: pointer; font-weight: bold; transition: .2s; }
+        .conv-swap:hover { background: var(--primary-hover); }
+        .conv-answer { font-size: 24px; color: var(--primary); font-weight: 700; margin: 14px 0; text-align: center; }
+        .conv-steps { text-align: center; color: var(--muted); font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+        /* Пропорции */
+        .prop-type-selector { display: flex; gap: 10px; margin-bottom: 18px; }
+        .prop-type-selector label { flex: 1; border: 1px solid var(--border); border-radius: 10px; padding: 12px; cursor: pointer; text-align: center; font-size: 14px; font-weight: 600; transition: all 0.2s; background: #fff; color: var(--muted); }
+        .prop-type-selector input { display: none; }
+        .prop-type-selector label:has(input:checked) { border-color: var(--primary); background: var(--accent-bg); color: var(--primary); }
+        .prop-hint { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.4; background: #f8fafc; padding: 10px 12px; border-radius: 8px; }
+        .prop-grid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-bottom: 18px; }
+        .prop-row-label { grid-column: span 3; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .prop-input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; text-align: center; background: #fff; color: var(--text); }
+        .prop-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+        .prop-input.unknown { background: #fef9c3; border-color: #eab308; font-weight: 700; }
+        .arrow { font-size: 20px; color: var(--muted); font-weight: bold; }
+        .reset-link { display: block; text-align: center; margin-top: 10px; color: var(--muted); font-size: 13px; cursor: pointer; text-decoration: underline; }
+        .result-box { margin-top: 20px; padding: 16px; background: #f8fafc; border-left: 4px solid var(--primary); border-radius: 8px; display: none; }
+        .result-box.error { border-left-color: var(--danger); background: #fef2f2; color: #991b1b; }
+        .result-title { font-weight: 700; font-size: 18px; color: var(--success); margin-bottom: 8px; }
+        .step { font-size: 14px; margin-bottom: 6px; line-height: 1.5; }
+        .gcd-pair { font-size: 22px; color: var(--primary); font-weight: 700; margin: 4px 0 8px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>Математический помощник</h1>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="calculator" onclick="switchTab('calculator', this)">Калькулятор дробей</button>
+        <button class="tab-btn" data-tab="factors" onclick="switchTab('factors', this)">Простые множители</button>
+        <button class="tab-btn" data-tab="gcd" onclick="switchTab('gcd', this)">НОД и НОК</button>
+        <button class="tab-btn" data-tab="equations" onclick="switchTab('equations', this)">Решение уравнений</button>
+        <button class="tab-btn" data-tab="percent" onclick="switchTab('percent', this)">Проценты</button>
+        <button class="tab-btn" data-tab="expr" onclick="switchTab('expr', this)">Решить пример</button>
+        <button class="tab-btn" data-tab="geo" onclick="switchTab('geo', this)">Геометрия</button>
+        <button class="tab-btn" data-tab="convert" onclick="switchTab('convert', this)">Конвертер</button>
+        <button class="tab-btn" data-tab="average" onclick="switchTab('average', this)">Среднее</button>
+        <button class="tab-btn" data-tab="proportion" onclick="switchTab('proportion', this)">Пропорции</button>
+    </div>
+
+    <!-- КАЛЬКУЛЯТОР ДРОБЕЙ -->
+    <div id="section-calculator">
+        <div class="mode-row">
+            <label><input type="radio" name="mode" value="frac" checked onchange="setMode('frac')"> Обыкновенные</label>
+            <label><input type="radio" name="mode" value="dec" onchange="setMode('dec')"> Десятичные</label>
+        </div>
+        <div class="main-row">
+            <div class="fraction-block" id="frac-block-1">
+                <div class="input-group"><label for="w1">Целое число</label><input type="text" id="w1" placeholder="3 4/5" maxlength="20"></div>
+                <div class="fraction-line"><label for="n1">Числитель</label><input type="text" inputmode="numeric" id="n1" placeholder="4/5" maxlength="15"><hr><label for="d1">Знаменатель</label><input type="text" inputmode="numeric" id="d1" placeholder="5" maxlength="15"></div>
+            </div>
+            <div class="fraction-block hidden" id="dec-block-1">
+                <div class="input-group decimal-input"><input type="text" id="dec1" placeholder="1,5" maxlength="20"></div>
+            </div>
+            <select class="operator-select" id="operator" onchange="setMode(document.querySelector('input[name=mode]:checked').value)">
+                <option value="+">+</option><option value="-">−</option><option value="*">×</option><option value="/">÷</option><option value="^">^</option><option value="sqrt">√</option><option value="cbrt">³√</option>
+                <option value="==">= (сравнить)</option>
+            </select>
+            <div class="fraction-block" id="frac-block-2">
+                <div class="input-group"><label for="w2">Целое число</label><input type="text" id="w2" placeholder="3 4/5" maxlength="20"></div>
+                <div class="fraction-line"><label for="n2">Числитель</label><input type="text" inputmode="numeric" id="n2" placeholder="4/5" maxlength="15"><hr><label for="d2">Знаменатель</label><input type="text" inputmode="numeric" id="d2" placeholder="5" maxlength="15"></div>
+            </div>
+            <div class="fraction-block hidden" id="dec-block-2">
+                <div class="input-group decimal-input"><input type="text" id="dec2" placeholder="2,75" maxlength="20"></div>
+            </div>
+            <button class="equal-btn" onclick="calculate()">=</button>
+        </div>
+        <div class="limit-note">Смешанное число пишите целиком: 3 4/5. Дробь можно одним полем: 4/5. Ответ — всегда дробью.</div>
+        <div class="result-section" id="result-section" style="display: none;">
+            <div class="result-decimal" id="result-decimal"></div>
+            <div><span class="result-fraction" id="result-display"></span><button class="copy-btn" id="copy-btn" onclick="copyResult()">Копировать</button></div>
+            <div class="steps" id="steps-display"></div>
+            <button class="clear-btn" onclick="clearAll()">Очистить</button>
+        </div>
+    </div>
+
+    <!-- ПРОСТЫЕ МНОЖИТЕЛИ -->
+    <div id="section-factors" class="hidden">
+        <p class="factors-hint">Введите целое число от 2 до 9 999 999 999 — оно разложится на простые множители.<br>Пример: <code>360 = 2³ · 3² · 5</code></p>
+        <div class="main-row" style="justify-content:center;">
+            <div class="fraction-block">
+                <div class="input-group decimal-input"><input type="number" id="factor-num" placeholder="360" min="2" max="9999999999" style="width:180px; font-size:20px;"></div>
+            </div>
+            <button class="equal-btn" onclick="factorize()">Разложить</button>
+        </div>
+        <div class="limit-note">Ограничение: не более 10 цифр</div>
+        <div class="result-section" id="factors-result" style="display: none;">
+            <div class="result-decimal" id="factors-answer" style="font-size:22px;"></div>
+            <div class="steps" id="factors-steps"></div>
+            <button class="clear-btn" onclick="clearFactors()">Очистить</button>
+        </div>
+    </div>
+
+    <!-- НОД И НОК -->
+    <div id="section-gcd" class="hidden">
+        <p class="factors-hint">Введите два целых числа от 0 до 9 999 999 999. НОД — наибольший общий делитель, НОК — наименьшее общее кратное.<br>Пример: <code>НОД(12, 18) = 6</code> · <code>НОК(12, 18) = 36</code></p>
+        <div class="main-row" style="justify-content:center;">
+            <div class="fraction-block"><div class="input-group decimal-input"><label for="gcd-a">Первое число</label><input type="number" id="gcd-a" placeholder="12" min="0" max="9999999999" style="width:160px; font-size:20px;" onkeypress="if(event.key==='Enter')calcGcdLcm()"></div></div>
+            <div class="fraction-block"><div class="input-group decimal-input"><label for="gcd-b">Второе число</label><input type="number" id="gcd-b" placeholder="18" min="0" max="9999999999" style="width:160px; font-size:20px;" onkeypress="if(event.key==='Enter')calcGcdLcm()"></div></div>
+            <button class="equal-btn" onclick="calcGcdLcm()">Найти НОД и НОК</button>
+        </div>
+        <div class="limit-note">Ограничение: не более 10 цифр в каждом числе. 0 и отрицательные числа берутся по модулю; у двух нулей НОД и НОК не определены.</div>
+        <div class="result-section" id="gcd-result" style="display: none;">
+            <div class="gcd-pair" id="gcd-answer"></div>
+            <div class="steps" id="gcd-steps"></div>
+            <button class="clear-btn" onclick="clearGcdLcm()">Очистить</button>
+        </div>
+    </div>
+
+    <!-- УРАВНЕНИЯ -->
+    <div id="section-equations" class="hidden">
+        <p style="text-align: center; color: var(--muted); margin-bottom: 14px; font-size: 13px;">
+            Примеры: <code>6x-3=4-4x</code>, <code>1 1/4x=5</code>, <code>x²-5x+6=0</code><br>
+            Поддерживаются линейные и квадратные. Знак «=» обязателен.
+        </p>
+        <input type="text" id="equation-input" class="equation-input" placeholder="1 1/4x=5" onkeypress="if(event.key==='Enter')solveEquation()">
+        <button class="solve-btn" onclick="solveEquation()">Решить уравнение</button>
+        <div id="equation-result" style="display: none; margin-top: 20px;">
+            <div class="solution-text" id="solution-answer"></div>
+            <div class="steps" id="solution-steps"></div>
+            <button class="clear-btn" onclick="clearEquation()" style="display: block; margin: 15px auto;">Очистить</button>
+        </div>
+    </div>
+
+    <!-- ПРОЦЕНТЫ -->
+    <div id="section-percent" class="hidden">
+        <p style="text-align: center; color: var(--muted); margin-bottom: 14px; font-size: 13px;">Выберите задачу и введите числа. Разделитель — запятая или точка.</p>
+        <div class="p-scen-row">
+            <button class="p-scen-btn active" id="p-btn-of" data-scen="of" onclick="pPick('of')">% от числа</button>
+            <button class="p-scen-btn" id="p-btn-share" data-scen="share" onclick="pPick('share')">Сколько % одно от другого</button>
+            <button class="p-scen-btn" id="p-btn-change" data-scen="change" onclick="pPick('change')">Увеличить / уменьшить на %</button>
+            <button class="p-scen-btn" id="p-btn-back" data-scen="back" onclick="pPick('back')">Число до изменения на %</button>
+        </div>
+
+        <div class="main-row" id="p-row-of" style="justify-content:center;">
+            <div class="fraction-block"><div class="input-group decimal-input"><input type="text" id="p-num" placeholder="240" style="width:140px;font-size:20px;"></div></div>
+            <div class="fraction-block"><div class="input-group decimal-input"><input type="text" id="p-percent" placeholder="15" style="width:140px;font-size:20px;"></div></div>
+            <button class="equal-btn" onclick="percentCalculate()">Посчитать</button>
+        </div>
+
+        <div class="main-row hidden" id="p-row-share" style="justify-content:center;">
+            <div class="fraction-block"><div class="input-group decimal-input"><input type="text" id="p-part" placeholder="36" style="width:140px;font-size:20px;"></div></div>
+            <div class="fraction-block"><div class="input-group decimal-input"><input type="text" id="p-whole" placeholder="240" style="width:140px;font-size:20px;"></div></div>
+            <button class="equal-btn" onclick="percentCalculate()">Посчитать</button>
+        </div>
+
+        <div class="main-row hidden" id="p-row-change" style="justify-content:center;">
+            <div class="fraction-block"><div class="input-group decimal-input"><input type="text" id="c-num" placeholder="240" style="width:140px;font-size:20px;"></div></div>
+            <div class="fraction-block"><div class="input-group decimal-input"><input type="text" id="c-percent" placeholder="15" style="width:140px;font-size:20px;"></div></div>
+            <select class="p-dir-select" id="c-dir"><option value="plus">увеличить +</option><option value="minus">уменьшить −</option></select>
+            <button class="equal-btn" onclick="percentCalculate()">Посчитать</button>
+        </div>
+
+        <div class="main-row hidden" id="p-row-back" style="justify-content:center;">
+            <div class="fraction-block"><div class="input-group decimal-input"><input type="text" id="b-final" placeholder="276" style="width:140px;font-size:20px;"></div></div>
+            <div class="fraction-block"><div class="input-group decimal-input"><input type="text" id="b-percent" placeholder="15" style="width:140px;font-size:20px;"></div></div>
+            <select class="p-dir-select" id="b-dir"><option value="plus">было увеличение +</option><option value="minus">было уменьшение −</option></select>
+            <button class="equal-btn" onclick="percentCalculate()">Посчитать</button>
+        </div>
+
+        <div class="p-tip">«% от числа»: 15% от 240 = 36 · «Сколько %»: 36 от 240 = 15% · «Обратная задача»: 276 — было 240</div>
+        <div class="result-section" id="percent-result" style="display: none;">
+            <div class="p-result-answer" id="percent-answer"></div>
+            <div class="steps" id="percent-steps"></div>
+            <button class="clear-btn" onclick="clearPercent()">Очистить</button>
+        </div>
+    </div>
+
+    <!-- ГЕОМЕТРИЯ -->
+    <div id="section-geo" class="hidden">
+        <p class="factors-hint">Выберите формулу, заполните известные значения и оставьте пустым то, что нужно найти.</p>
+        <div class="main-row" style="justify-content:center;">
+            <select class="p-dir-select" id="geo-type" onchange="geoLabels()">
+                <option value="rectP">Периметр прямоугольника P = 2(a+b)</option>
+                <option value="rectS">Площадь прямоугольника S = a·b</option>
+                <option value="squareP">Периметр квадрата P = 4a</option>
+                <option value="squareS">Площадь квадрата S = a²</option>
+                <option value="circleC">Длина окружности C = 2πr</option>
+                <option value="circleS">Площадь круга S = πr²</option>
+                <option value="circleD">Диаметр окружности d = 2r</option>
+                <option value="cubeV">Объём куба V = a³</option>
+                <option value="parallelepipedV">Объём параллелепипеда V = a·b·c</option>
+                <option value="sphereV">Объём шара V = 4/3·π·r³</option>
+                <option value="triangleS">Площадь треугольника S = √(p(p−a)(p−b)(p−c))</option>
+                <option value="triangleAngles">Углы треугольника (°)</option>
+            </select>
+        </div>
+        <div class="main-row" style="justify-content:center; margin-top:18px;">
+            <div class="fraction-block"><div class="input-group decimal-input"><label for="geo1" id="geo1-label">Сторона a</label><input type="text" id="geo1" placeholder="7" style="width:130px;font-size:18px;" oninput="geoStripNeg(this)" onkeydown="if(event.key==='-'||event.key==='\u2212'||event.key==='\u2013')event.preventDefault()"></div></div>
+            <div class="fraction-block" id="geo-row-2"><div class="input-group decimal-input"><label for="geo2" id="geo2-label">Сторона b</label><input type="text" id="geo2" placeholder="5" style="width:130px;font-size:18px;" oninput="geoStripNeg(this)" onkeydown="if(event.key==='-'||event.key==='\u2212'||event.key==='\u2013')event.preventDefault()"></div></div>
+            <div class="fraction-block" id="geo-row-3"><div class="input-group decimal-input"><label for="geo3" id="geo3-label">Периметр P</label><input type="text" id="geo3" placeholder="24" style="width:130px;font-size:18px;" oninput="geoStripNeg(this)" onkeydown="if(event.key==='-'||event.key==='\u2212'||event.key==='\u2013')event.preventDefault()"></div></div>
+            <div class="fraction-block" id="geo-row-4"><div class="input-group decimal-input"><label for="geo4" id="geo4-label">Сторона c</label><input type="text" id="geo4" placeholder="3" style="width:130px;font-size:18px;" oninput="geoStripNeg(this)" onkeydown="if(event.key==='-'||event.key==='−'||event.key==='–')event.preventDefault()"></div></div>
+            <button class="equal-btn" onclick="geoSolve()">Решить</button>
+        </div>
+        <div class="limit-note">Пустое поле — то, что ищем. Дроби: 3 4/5 или 1/2.</div>
+        <div class="result-section" id="geo-result" style="display: none;">
+            <div class="p-result-answer" id="geo-answer"></div>
+            <div class="steps" id="geo-steps"></div>
+            <button class="clear-btn" onclick="geoClear()">Очистить</button>
+        </div>
+    </div>
+
+    <!-- РЕШИТЬ ПРИМЕР -->
+    <div id="section-expr" class="hidden">
+        <p class="expr-note">Числа, <code>+ − × ÷ ^</code> и скобки. Смешанное число: <code>56 9/11 + 1/2</code>.</p>
+        <input type="text" id="expr-input" class="expr-input" placeholder="(12 + 6) / 3 + 2.5 ^ 2" onkeypress="if(event.key==='Enter')solveExpression()">
+        <button class="expr-calc-btn" onclick="solveExpression()">Посчитать</button>
+        <div class="result-section" id="expr-result" style="display: none;">
+            <div class="expr-answer" id="expr-answer"></div>
+            <div class="steps" id="expr-steps"></div>
+            <button class="clear-btn" onclick="clearExpression()">Очистить</button>
+        </div>
+        <div class="expr-tip">Порядок действий показывается по шагам: скобки → степень → умножение/деление → сложение/вычитание.</div>
+    </div>
+
+    <!-- КОНВЕРТЕР -->
+    <div id="section-convert" class="hidden">
+        <p class="factors-hint">Выберите категорию, введите число и единицы — конвертация произойдёт сразу.</p>
+        <div class="conv-cat-row" id="conv-cats"></div>
+        <div class="conv-row">
+            <div class="conv-field">
+                <label for="conv-input">Значение</label>
+                <input type="text" id="conv-input" placeholder="1" oninput="convertUnits()">
+            </div>
+            <div class="conv-field">
+                <label>Из</label>
+                <select id="conv-from" onchange="convertUnits()"></select>
+            </div>
+            <button class="conv-swap" onclick="swapUnits()" title="Поменять местами">⇄</button>
+            <div class="conv-field">
+                <label>В</label>
+                <select id="conv-to" onchange="convertUnits()"></select>
+            </div>
+        </div>
+        <div class="result-section" id="conv-result" style="display:none;">
+            <div class="conv-answer" id="conv-answer"></div>
+            <div class="conv-steps" id="conv-steps"></div>
+            <button class="clear-btn" onclick="clearConvert()">Очистить</button>
+        </div>
+        <div class="limit-note">Поддерживаются дробные значения: 1,5 · 3/4 · 2 1/2</div>
+    </div>
+
+    <!-- СРЕДНЕЕ -->
+    <div id="section-average" class="hidden">
+        <p class="factors-hint">Введите числа через точку с запятой: <code>3; 5; 7; 10</code>.<br>Десятичные — через запятую или точку, смешанные: <code>2 1/2; 3/4</code>.</p>
+        <input type="text" id="avg-input" class="expr-input" placeholder="3; 5; 7; 10" onkeypress="if(event.key==='Enter')averageCalc()">
+        <button class="expr-calc-btn" onclick="averageCalc()">Посчитать среднее</button>
+        <div class="result-section" id="avg-result" style="display: none;">
+            <div class="expr-answer" id="avg-answer"></div>
+            <div class="steps" id="avg-steps"></div>
+            <button class="clear-btn" onclick="clearAverage()">Очистить</button>
+        </div>
+        <div class="expr-tip">Пустые элементы и лишние пробелы игнорируются.</div>
+    </div>
+
+    <!-- ПРОПОРЦИИ -->
+    <div id="section-proportion" class="hidden">
+        <div class="prop-type-selector">
+            <label>
+                <input type="radio" name="propType" value="direct" checked onchange="updateHint()">
+                <span>Прямая пропорция</span>
+            </label>
+            <label>
+                <input type="radio" name="propType" value="inverse" onchange="updateHint()">
+                <span>Обратная пропорция</span>
+            </label>
+        </div>
+
+        <div id="propHint" class="prop-hint">
+            <b>Прямая зависимость:</b> при увеличении одной величины в несколько раз вторая увеличивается во столько же раз (уравнение: <b>A / C = B / D</b>). Оставьте одно поле пустым — оно будет найдено как <b>X</b>.
+        </div>
+
+        <div class="prop-grid">
+            <div class="prop-row-label">Первое условие (строка 1)</div>
+            <input type="number" step="any" id="valA" class="prop-input" placeholder="A (например, 35)" oninput="highlightEmpty()">
+            <span class="arrow">—</span>
+            <input type="number" step="any" id="valB" class="prop-input" placeholder="B (например, 311.5)" oninput="highlightEmpty()">
+
+            <div class="prop-row-label">Второе условие (строка 2)</div>
+            <input type="number" step="any" id="valC" class="prop-input" placeholder="C (например, 65)" oninput="highlightEmpty()">
+            <span class="arrow">—</span>
+            <input type="number" step="any" id="valD" class="prop-input" placeholder="D (оставьте пустым для X)" oninput="highlightEmpty()">
+        </div>
+
+        <button class="solve-btn" onclick="solveProportion()">Найти X с решением</button>
+        <span class="reset-link" onclick="resetProportion()">Очистить поля</span>
+
+        <div id="propResult" class="result-box"></div>
+    </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   ВКЛАДКИ
+   ============================================================ */
+function switchTab(tabName, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    else {
+        const found = document.querySelector('.tab-btn[data-tab="' + tabName + '"]');
+        if (found) found.classList.add('active');
+    }
+    ['calculator', 'factors', 'gcd', 'equations', 'percent', 'expr', 'geo', 'convert', 'average', 'proportion'].forEach(t => {
+        document.getElementById('section-' + t).classList.toggle('hidden', tabName !== t);
+    });
+    if (tabName === 'proportion') highlightEmpty();
+}
+
+/* ============================================================
+   ОБЩИЕ ФУНКЦИИ
+   ============================================================ */
+function gcd(a, b) {
+    a = Math.abs(a); b = Math.abs(b);
+    while (b) { const t = b; b = a % b; a = t; }
+    return a;
+}
+function overLimit(str) {
+    const digits = String(str).replace(/\D/g, '');
+    return digits.length > 10;
+}
+function fmtDecimal(x) {
+    if (!isFinite(x)) return x > 0 ? "∞" : (x < 0 ? "−∞" : "не определено");
+    if (Object.is(x, -0)) x = 0;
+    let s = x.toFixed(12);
+    if (s.indexOf('.') !== -1) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    if (s === '-0') s = '0';
+    return s;
+}
+function fmtFraction(num, den) {
+    if (den === 0) return "не определено";
+    if (den === 1) return String(num);
+    const whole = Math.trunc(num / den);
+    const rem = Math.abs(num % den);
+    if (rem === 0) return String(whole);
+    if (whole !== 0) return whole + " " + rem + "/" + den;
+    return num + "/" + den;
+}
+function isPerfectSquare(n) {
+    if (n < 0 || !isFinite(n) || !Number.isInteger(n)) return false;
+    const r = Math.round(Math.sqrt(n));
+    return r * r === n;
+}
+function isPerfectCube(n) {
+    if (!isFinite(n) || !Number.isInteger(n)) return false;
+    const r = Math.round(Math.cbrt(n));
+    return r * r * r === n;
+}
+function floatToFraction(value, maxDen) {
+    maxDen = maxDen || 1000000;
+    if (!isFinite(value)) return { num: 0, den: 1, v: value };
+    const sign = value < 0 ? -1 : 1;
+    let x = Math.abs(value);
+    if (x === 0) return { num: 0, den: 1, v: 0 };
+    let p0 = 1, q0 = 0, p1 = Math.floor(x), q1 = 1;
+    let r = x - p1;
+    for (let i = 0; i < 64; i++) {
+        if (r < 1e-15) break;
+        r = 1 / r;
+        const a = Math.floor(r);
+        const p2 = a * p1 + p0;
+        const q2 = a * q1 + q0;
+        if (q2 > maxDen) break;
+        p0 = p1; q0 = q1; p1 = p2; q1 = q2;
+        r = r - a;
+    }
+    return { num: sign * p1, den: q1, v: value };
+}
+
+/* ============================================================
+   РАЗБОР ЧИСЕЛ
+   ============================================================ */
+function parseMixedNumber(str) {
+    if (str === undefined || str === null) return { num: 0, den: 1 };
+    let s = String(str).trim();
+    if (s === '') return { num: 0, den: 1 };
+    let sign = 1;
+    if (s.startsWith('-')) { sign = -1; s = s.slice(1).trim(); }
+    else if (s.startsWith('+')) { s = s.slice(1).trim(); }
+    const m = s.match(/^[\d\s\/\.,]+/);
+    if (m) s = m[0];
+    if (s.indexOf('/') !== -1) s = s.replace(/,/g, ' ').replace(/\./g, ' ').trim();
+    else s = s.replace(/,/g, '.').trim();
+    if (s === '' || s === '.') return { num: 0, den: 1 };
+    if (s.indexOf('.') !== -1) {
+        const v = parseFloat(s);
+        if (isNaN(v)) return { num: 0, den: 1 };
+        return floatToFraction(sign * v, 1000000000);
+    }
+    const parts = s.split(/\s+/).filter(p => p !== '');
+    let whole = 0, num = 0, den = 1;
+    const fracIdx = parts.findIndex(p => p.indexOf('/') !== -1);
+    if (fracIdx === -1) {
+        whole = parseInt(parts[0], 10) || 0;
+    } else {
+        const fp = parts[fracIdx].split('/');
+        num = parseInt(fp[0], 10) || 0;
+        den = parseInt(fp[1], 10);
+        if (isNaN(den) || den === 0) den = 1;
+        const before = parts.slice(0, fracIdx).join('');
+        whole = parseInt(before, 10) || 0;
+    }
+    return { num: sign * (Math.abs(whole) * den + num), den: den };
+}
+function toImproper(whole, num, den) {
+    if (whole !== undefined && String(whole).trim() !== '' && String(whole).indexOf('/') !== -1) {
+        return parseMixedNumber(whole);
+    }
+    const wStr = String(whole === undefined ? '' : whole).trim();
+    const w = parseInt(wStr, 10) || 0;
+    const ws = String(num === undefined ? '' : num).trim();
+    if (ws !== '' && ws.indexOf('/') !== -1) {
+        const f = parseMixedNumber(ws);
+        const sgn = w < 0 ? -1 : 1;
+        return { num: sgn * (Math.abs(w) * f.den + f.num), den: f.den };
+    }
+    const n = parseInt(ws, 10);
+    const nVal = isNaN(n) ? 0 : n;
+    const d = parseInt(String(den === undefined ? '' : den).trim(), 10);
+    if (isNaN(d) || d === 0) {
+        if (ws === '') return { num: w, den: 1 };
+        if (w !== 0) return { num: w, den: 1 };
+        return { num: nVal, den: 1 };
+    }
+    if (w !== 0) {
+        const sgn = w < 0 ? -1 : 1;
+        return { num: sgn * (Math.abs(w) * d + nVal), den: d };
+    }
+    return { num: nVal, den: d };
+}
+function parseDecimalStrict(str) {
+    if (str === undefined || str === null) return { value: 0, error: null };
+    let s = String(str).trim().replace(/,/g, '.');
+    if (s === '' || s === '-' || s === '+') return { value: 0, error: null };
+    if (s.indexOf('/') !== -1) {
+        const p = parseMixedNumber(s);
+        return { value: p.den !== 0 ? p.num / p.den : 0, error: null };
+    }
+    if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s)) {
+        return { value: 0, error: "Некорректное число: «" + str + "»" };
+    }
+    const n = parseFloat(s);
+    if (isNaN(n)) return { value: 0, error: "Некорректное число: «" + str + "»" };
+    return { value: n, error: null };
+}
+function parseDecimal(str) { return parseDecimalStrict(str).value; }
+function decimalToFraction(str) {
+    if (String(str).indexOf('/') !== -1) {
+        const p = parseMixedNumber(str);
+        const g = gcd(p.num, p.den) || 1;
+        return { num: p.num / g, den: p.den / g, v: p.den !== 0 ? p.num / p.den : 0 };
+    }
+    const v = parseDecimal(str);
+    const f = floatToFraction(v, 1000000000);
+    const g = gcd(f.num, f.den) || 1;
+    return { num: f.num / g, den: f.den / g, v: v };
+}
+
+/* ============================================================
+   КАЛЬКУЛЯТОР ДРОБЕЙ
+   ============================================================ */
+let lastResultText = "";
+function setMode(mode) {
+    const isUnary = document.getElementById('operator').value === 'sqrt' || document.getElementById('operator').value === 'cbrt';
+    document.getElementById('frac-block-1').classList.toggle('hidden', mode !== 'frac');
+    document.getElementById('frac-block-2').classList.toggle('hidden', mode !== 'frac' || isUnary);
+    document.getElementById('dec-block-1').classList.toggle('hidden', mode !== 'dec');
+    document.getElementById('dec-block-2').classList.toggle('hidden', mode !== 'dec' || isUnary);
+}
+
+function calculate() {
+    const mode = document.querySelector('input[name=mode]:checked').value;
+    const op = document.getElementById('operator').value;
+    const ids = ['w1','n1','d1','w2','n2','d2','dec1','dec2'];
+    for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && overLimit(el.value)) { alert("Слишком длинное число в поле " + id + " (не более 10 цифр)."); return; }
+    }
+
+    if (op === '==') {
+        const resultDisplay = document.getElementById('result-display');
+        const resultDecimal = document.getElementById('result-decimal');
+        let symbol = '=', leftStr, rightStr, verdict, stepsText;
+        if (mode === 'frac') {
+            const f1 = toImproper(document.getElementById('w1').value, document.getElementById('n1').value, document.getElementById('d1').value);
+            const f2 = toImproper(document.getElementById('w2').value, document.getElementById('n2').value, document.getElementById('d2').value);
+            if (f1.den === 0 || f2.den === 0) { alert("Знаменатель не может быть нулём."); return; }
+            const commonDen = f1.den * f2.den;
+            const n1c = f1.num * f2.den;
+            const n2c = f2.num * f1.den;
+            leftStr = fmtFraction(f1.num, f1.den);
+            rightStr = fmtFraction(f2.num, f2.den);
+            stepsText = "Общий знаменатель " + commonDen + ": " + f1.num + "/" + f1.den + " → " + n1c + "/" + commonDen + "; " + f2.num + "/" + f2.den + " → " + n2c + "/" + commonDen;
+            if (n1c === n2c) verdict = "дроби равны";
+            else if (n1c > n2c) { symbol = '>'; verdict = "первая дробь больше"; }
+            else { symbol = '<'; verdict = "вторая дробь больше"; }
+        } else {
+            const a = parseDecimal(document.getElementById('dec1').value);
+            const b = parseDecimal(document.getElementById('dec2').value);
+            leftStr = fmtDecimal(a);
+            rightStr = fmtDecimal(b);
+            stepsText = "Сравниваем десятичные числа: " + leftStr + " и " + rightStr;
+            if (Math.abs(a - b) < 1e-9) verdict = "числа равны";
+            else if (a > b) { symbol = '>'; verdict = "первое число больше"; }
+            else { symbol = '<'; verdict = "второе число больше"; }
+        }
+        resultDecimal.textContent = verdict;
+        resultDisplay.textContent = '';
+        const span = document.createElement('span');
+        span.className = 'result-whole';
+        span.textContent = leftStr + ' ' + symbol + ' ' + rightStr;
+        resultDisplay.appendChild(span);
+        lastResultText = leftStr + ' ' + symbol + ' ' + rightStr;
+        document.getElementById('steps-display').textContent = stepsText;
+        document.getElementById('result-section').style.display = 'block';
+        const copyBtn = document.getElementById('copy-btn');
+        copyBtn.style.display = 'inline-block';
+        copyBtn.textContent = 'Копировать';
+        return;
+    }
+
+    let resNum = 0, resDen = 1, decimalResult = 0, stepsText = "";
+
+    if (op === 'sqrt') {
+        const base = (mode === 'dec')
+            ? decimalToFraction(document.getElementById('dec1').value)
+            : toImproper(document.getElementById('w1').value, document.getElementById('n1').value, document.getElementById('d1').value);
+        if (base.den === 0) { alert("Знаменатель не может быть нулём."); return; }
+        const baseVal = base.num / base.den;
+        if (baseVal < 0) { alert("Корень из отрицательного числа не существует."); return; }
+        decimalResult = Math.sqrt(baseVal);
+        if (isPerfectSquare(base.num) && isPerfectSquare(base.den)) {
+            resNum = Math.round(Math.sqrt(base.num));
+            resDen = Math.round(Math.sqrt(base.den));
+            stepsText = '√(' + base.num + '/' + base.den + ') = ' + resNum + '/' + resDen;
+        } else {
+            const fr = floatToFraction(decimalResult, 1000000);
+            resNum = fr.num; resDen = fr.den;
+            stepsText = '√(' + base.num + '/' + base.den + ') ≈ ' + fmtDecimal(decimalResult);
+        }
+    } else if (op === 'cbrt') {
+        const base = (mode === 'dec')
+            ? decimalToFraction(document.getElementById('dec1').value)
+            : toImproper(document.getElementById('w1').value, document.getElementById('n1').value, document.getElementById('d1').value);
+        if (base.den === 0) { alert("Знаменатель не может быть нулём."); return; }
+        const baseVal = base.num / base.den;
+        decimalResult = Math.cbrt(baseVal);
+        if (isPerfectCube(base.num) && isPerfectCube(base.den)) {
+            resNum = Math.round(Math.cbrt(base.num));
+            resDen = Math.round(Math.cbrt(base.den));
+            stepsText = '∛(' + base.num + '/' + base.den + ') = ' + resNum + '/' + resDen;
+        } else {
+            const fr = floatToFraction(decimalResult, 1000000);
+            resNum = fr.num; resDen = fr.den;
+            stepsText = '∛(' + base.num + '/' + base.den + ') ≈ ' + fmtDecimal(decimalResult);
+        }
+    } else if (op === '^') {
+        const base = (mode === 'dec')
+            ? decimalToFraction(document.getElementById('dec1').value)
+            : toImproper(document.getElementById('w1').value, document.getElementById('n1').value, document.getElementById('d1').value);
+        if (base.den === 0) { alert("Знаменатель не может быть нулём."); return; }
+        let exp;
+        if (mode === 'dec') exp = parseDecimal(document.getElementById('dec2').value);
+        else {
+            const eFrac = toImproper(document.getElementById('w2').value, document.getElementById('n2').value, document.getElementById('d2').value);
+            exp = eFrac.den !== 0 ? eFrac.num / eFrac.den : 0;
+        }
+        if (!isFinite(exp)) { alert("Некорректный показатель степени."); return; }
+        const baseVal = base.num / base.den;
+        if (baseVal === 0 && exp < 0) { alert("Ноль в отрицательной степени не определён."); return; }
+        decimalResult = Math.pow(baseVal, exp);
+        if (Number.isInteger(exp)) {
+            if (exp >= 0) { resNum = Math.pow(base.num, exp); resDen = Math.pow(base.den, exp); }
+            else {
+                if (base.num === 0) { alert("Ноль в отрицательной степени не определён."); return; }
+                resNum = Math.pow(base.den, -exp); resDen = Math.pow(base.num, -exp);
+            }
+            stepsText = base.num + '/' + base.den + ' ^ ' + exp + ' = ' + resNum + '/' + resDen;
+        } else {
+            const fr = floatToFraction(decimalResult, 1000000);
+            resNum = fr.num; resDen = fr.den;
+            stepsText = '(' + base.num + '/' + base.den + ')^(' + exp + ') ≈ ' + fmtDecimal(decimalResult);
+        }
+    } else if (mode === 'dec') {
+        const a = parseDecimal(document.getElementById('dec1').value);
+        const b = parseDecimal(document.getElementById('dec2').value);
+        if (op === '/' && b === 0) { alert("На ноль делить нельзя!"); return; }
+        const f = decimalToFraction(document.getElementById('dec1').value);
+        const f2 = decimalToFraction(document.getElementById('dec2').value);
+        if (f.den === 0 || f2.den === 0) { alert("Знаменатель не может быть нулём."); return; }
+        if (op === '+') { resNum = f.num * f2.den + f2.num * f.den; resDen = f.den * f2.den; }
+        else if (op === '-') { resNum = f.num * f2.den - f2.num * f.den; resDen = f.den * f2.den; }
+        else if (op === '*') { resNum = f.num * f2.num; resDen = f.den * f2.den; }
+        else if (op === '/') { resNum = f.num * f2.den; resDen = f.den * f2.num; }
+        decimalResult = resNum / resDen;
+        stepsText = fmtDecimal(a) + ' ' + op + ' ' + fmtDecimal(b) + ' = ' + fmtDecimal(decimalResult)
+            + '\nЧерез дроби: ' + fmtFraction(f.num, f.den) + ' ' + op + ' ' + fmtFraction(f2.num, f2.den);
+    } else {
+        const f1 = toImproper(document.getElementById('w1').value, document.getElementById('n1').value, document.getElementById('d1').value);
+        const f2 = toImproper(document.getElementById('w2').value, document.getElementById('n2').value, document.getElementById('d2').value);
+        if (f1.den === 0 || f2.den === 0) { alert("Знаменатель не может быть нулём."); return; }
+        if (op === '/' && f2.num === 0) { alert("На ноль делить нельзя!"); return; }
+        if (op === '+') { resNum = f1.num * f2.den + f2.num * f1.den; resDen = f1.den * f2.den; }
+        else if (op === '-') { resNum = f1.num * f2.den - f2.num * f1.den; resDen = f1.den * f2.den; }
+        else if (op === '*') { resNum = f1.num * f2.num; resDen = f1.den * f2.den; }
+        else if (op === '/') { resNum = f1.num * f2.den; resDen = f1.den * f2.num; }
+        decimalResult = resNum / resDen;
+        stepsText = '(' + f1.num + '*' + f2.den + ' ' + op + ' ' + f2.num + '*' + f1.den + ') / (' + f1.den + '*' + f2.den + ') = ' + resNum + '/' + resDen;
+    }
+
+    if (!isFinite(resNum) || !isFinite(resDen) || resDen === 0) {
+        alert("Результат не определён (деление на ноль или переполнение).");
+        return;
+    }
+    const commonDivisor = gcd(resNum, resDen) || 1;
+    resNum /= commonDivisor; resDen /= commonDivisor;
+    if (mode === 'frac' && op !== '^' && op !== 'sqrt') {
+        stepsText += '\nСокращаем на ' + commonDivisor + ': ' + resNum + '/' + resDen;
+    }
+    let wholePart = 0, finalNum = resNum, finalDen = resDen;
+    if (resDen !== 0 && Math.abs(resNum) >= Math.abs(resDen)) {
+        wholePart = Math.trunc(resNum / resDen);
+        finalNum = Math.abs(resNum % resDen);
+        if (mode === 'frac' && op !== '^' && op !== 'sqrt' && finalNum !== 0) {
+            stepsText += '\nВыделяем целую часть: ' + wholePart + ' целых ' + finalNum + '/' + finalDen;
+        }
+    }
+    const resultDisplay = document.getElementById('result-display');
+    const resultDecimal = document.getElementById('result-decimal');
+    resultDisplay.textContent = '';
+    resultDecimal.textContent = "≈ " + fmtDecimal(decimalResult);
+    if (resNum === 0) {
+        lastResultText = "0";
+        const span = document.createElement('span');
+        span.className = 'result-whole';
+        span.textContent = '0';
+        resultDisplay.appendChild(span);
+    } else if (finalNum === 0) {
+        lastResultText = String(wholePart);
+        const span = document.createElement('span');
+        span.className = 'result-whole';
+        span.textContent = String(wholePart);
+        resultDisplay.appendChild(span);
+    } else {
+        lastResultText = (wholePart !== 0) ? wholePart + ' ' + finalNum + '/' + finalDen : finalNum + '/' + finalDen;
+        if (wholePart !== 0) {
+            const span = document.createElement('span');
+            span.className = 'result-whole';
+            span.textContent = String(wholePart);
+            resultDisplay.appendChild(span);
+        }
+        const nd = document.createElement('div');
+        nd.className = 'result-num-den';
+        const s1 = document.createElement('span'); s1.textContent = String(finalNum);
+        const hr = document.createElement('hr');
+        const s2 = document.createElement('span'); s2.textContent = String(finalDen);
+        nd.appendChild(s1); nd.appendChild(hr); nd.appendChild(s2);
+        resultDisplay.appendChild(nd);
+    }
+    if (mode === 'dec' && resNum !== 0 && finalNum !== 0) {
+        resultDecimal.textContent = "≈ " + fmtDecimal(decimalResult) + "  (" + fmtFraction(resNum, resDen) + ")";
+    }
+    document.getElementById('steps-display').textContent = stepsText;
+    document.getElementById('result-section').style.display = 'block';
+    const copyBtn = document.getElementById('copy-btn');
+    copyBtn.style.display = 'inline-block';
+    copyBtn.textContent = 'Копировать';
+}
+
+function copyResult() {
+    const btn = document.getElementById('copy-btn');
+    if (!lastResultText) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastResultText).then(() => {
+            btn.textContent = 'Скопировано';
+            setTimeout(() => { btn.textContent = 'Копировать'; }, 1500);
+        }).catch(() => fallbackCopy(lastResultText, btn));
+    } else fallbackCopy(lastResultText, btn);
+}
+function fallbackCopy(text, btn) {
+    try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+            btn.textContent = 'Скопировано';
+            setTimeout(() => { btn.textContent = 'Копировать'; }, 1500);
+        } else alert("Не удалось скопировать. Скопируйте вручную: " + text);
+    } catch (e) { alert("Не удалось скопировать. Скопируйте вручную: " + text); }
+}
+function clearAll() {
+    ['w1','n1','d1','w2','n2','d2','dec1','dec2'].forEach(id => { document.getElementById(id).value = ""; });
+    document.getElementById('operator').value = '+';
+    const fracRadio = document.querySelector('input[name=mode][value="frac"]');
+    if (fracRadio) fracRadio.checked = true;
+    setMode('frac');
+    document.getElementById('result-section').style.display = 'none';
+    document.getElementById('steps-display').textContent = "";
+    lastResultText = "";
+    document.getElementById('copy-btn').textContent = 'Копировать';
+}
+
+/* ============================================================
+   БЕЗОПАСНЫЙ ПАРСЕР ВЫРАЖЕНИЙ
+   ============================================================ */
+function tokenize(s) {
+    const tokens = [];
+    let i = 0;
+    while (i < s.length) {
+        const c = s[i];
+        if (c === ' ' || c === '\t' || c === '\n') { i++; continue; }
+        if (/[0-9.]/.test(c)) {
+            let j = i;
+            while (j < s.length && /[0-9.]/.test(s[j])) j++;
+            const numStr = s.slice(i, j);
+            if ((numStr.match(/\./g) || []).length > 1) throw new Error("Некорректное число: " + numStr);
+            tokens.push({ type: 'num', value: parseFloat(numStr) });
+            i = j;
+            continue;
+        }
+        if (/[a-zA-Z_]/.test(c)) {
+            let j = i;
+            while (j < s.length && /[a-zA-Z_0-9]/.test(s[j])) j++;
+            tokens.push({ type: 'ident', value: s.slice(i, j) });
+            i = j;
+            continue;
+        }
+        if ('+-*/^()'.indexOf(c) !== -1) { tokens.push({ type: 'op', value: c }); i++; continue; }
+        throw new Error("Недопустимый символ: " + c);
+    }
+    return tokens;
+}
+function parseExpression(tokens, xValue) {
+    let pos = 0;
+    const peek = () => tokens[pos];
+    const consume = () => tokens[pos++];
+
+    function parseAddSub() {
+        let left = parseMulDiv();
+        while (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+            const op = consume().value;
+            const right = parseMulDiv();
+            left = op === '+' ? left + right : left - right;
+        }
+        return left;
+    }
+    function parseMulDiv() {
+        let left = parseUnary();
+        while (peek() && peek().type === 'op' && (peek().value === '*' || peek().value === '/')) {
+            const op = consume().value;
+            const right = parseUnary();
+            if (op === '/' && right === 0) throw new Error("Деление на ноль");
+            left = op === '*' ? left * right : left / right;
+        }
+        return left;
+    }
+    function parseUnary() {
+        if (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+            const op = consume().value;
+            const val = parseUnary();
+            return op === '-' ? -val : val;
+        }
+        return parsePower();
+    }
+    function parsePower() {
+        const base = parseAtom();
+        if (peek() && peek().type === 'op' && peek().value === '^') {
+            consume();
+            const exp = parseUnary();
+            return Math.pow(base, exp);
+        }
+        return base;
+    }
+    function parseAtom() {
+        const t = peek();
+        if (!t) throw new Error("Неожиданный конец выражения");
+        if (t.type === 'num') { consume(); return t.value; }
+        if (t.type === 'ident') {
+            consume();
+            if (t.value === 'x' || t.value === 'X') {
+                if (xValue === undefined) throw new Error("Переменная x не задана");
+                return xValue;
+            }
+            throw new Error("Неизвестная переменная: " + t.value);
+        }
+        if (t.type === 'op' && t.value === '(') {
+            consume();
+            const val = parseAddSub();
+            if (!peek() || peek().value !== ')') throw new Error("Не закрыта скобка");
+            consume();
+            return val;
+        }
+        throw new Error("Неожиданный токен: " + t.value);
+    }
+    const result = parseAddSub();
+    if (pos < tokens.length) throw new Error("Лишние символы в выражении");
+    return result;
+}
+function normalizeUnicodeOps(s) {
+    return String(s).replace(/[×✕✖]/g, '*').replace(/[÷]/g, '/').replace(/[−–—]/g, '-').replace(/²/g, '^2').replace(/³/g, '^3');
+}
+function normalizeMixedNumbers(s) {
+    return String(s)
+        .replace(/(\d+)\s+(\d+)\s*\/\s*(\d+)/g, '(($1*$3+$2)/$3)')
+        .replace(/(?<![\d\(\)])(\d+)\s*\/\s*(\d+)(?![\d\)])/g, '($1/$2)');
+}
+function prepareExpr(s) {
+    s = normalizeUnicodeOps(s);
+    s = s.replace(/\s+/g, ' ').replace(/,/g, '.').trim();
+    s = normalizeMixedNumbers(s);
+    s = s.replace(/([\d)])([a-zA-Z(])/g, '$1*$2').replace(/([a-zA-Z)])([\d(])/g, '$1*$2');
+    return s;
+}
+function evalExpr(s, xValue) {
+    const pre = prepareExpr(s);
+    const tokens = tokenize(pre);
+    return parseExpression(tokens, xValue);
+}
+
+/* Пошаговый вывод */
+function solveSteps(rawExpr) {
+    const steps = [];
+    let cur = normalizeUnicodeOps(rawExpr).replace(/,/g, '.');
+    cur = cur.replace(/\s+/g, ' ').trim();
+    let guard = 0;
+    while (/\([^()]*\)/.test(cur) && guard++ < 50) {
+        cur = cur.replace(/\(([^()]+)\)/g, (m, inner) => {
+            try {
+                const v = evalExpr(inner, undefined);
+                const s = fmtDecimal(v);
+                steps.push("Скобки: (" + inner.trim() + ") = " + s);
+                return s;
+            } catch (e) { return m; }
+        });
+    }
+    guard = 0;
+    while (/(\d+(?:\.\d+)?)\s*\^\s*(\d+(?:\.\d+)?)/.test(cur) && guard++ < 50) {
+        cur = cur.replace(/(\d+(?:\.\d+)?)\s*\^\s*(\d+(?:\.\d+)?)/, (m, a, b) => {
+            const v = Math.pow(parseFloat(a), parseFloat(b));
+            const s = fmtDecimal(v);
+            steps.push("Степень: " + a + "^" + b + " = " + s);
+            return s;
+        });
+    }
+    guard = 0;
+    while (/(\d+(?:\.\d+)?)\s*([*\/])\s*(\d+(?:\.\d+)?)/.test(cur) && guard++ < 50) {
+        cur = cur.replace(/(\d+(?:\.\d+)?)\s*([*\/])\s*(\d+(?:\.\d+)?)/, (m, a, op, b) => {
+            const va = parseFloat(a), vb = parseFloat(b);
+            if (op === '/' && vb === 0) return m;
+            const v = op === '*' ? va * vb : va / vb;
+            const s = fmtDecimal(v);
+            steps.push((op === '*' ? "Умножение: " : "Деление: ") + a + " " + op + " " + b + " = " + s);
+            return s;
+        });
+    }
+    guard = 0;
+    while (/(\d+(?:\.\d+)?)\s*([+\-])\s*(\d+(?:\.\d+)?)/.test(cur) && guard++ < 50) {
+        cur = cur.replace(/(\d+(?:\.\d+)?)\s*([+\-])\s*(\d+(?:\.\d+)?)/, (m, a, op, b) => {
+            const va = parseFloat(a), vb = parseFloat(b);
+            const v = op === '+' ? va + vb : va - vb;
+            const s = fmtDecimal(v);
+            steps.push((op === '+' ? "Сложение: " : "Вычитание: ") + a + " " + op + " " + b + " = " + s);
+            return s;
+        });
+    }
+    return steps;
+}
+
+/* ============================================================
+   ПРОСТЫЕ МНОЖИТЕЛИ
+   ============================================================ */
+function factorize() {
+    const el = document.getElementById('factor-num');
+    const n = parseInt(el.value, 10);
+    const answer = document.getElementById('factors-answer');
+    const steps = document.getElementById('factors-steps');
+    const box = document.getElementById('factors-result');
+    if (isNaN(n) || n < 2 || n > 9999999999) {
+        answer.textContent = "Введите целое число от 2 до 9 999 999 999.";
+        steps.textContent = "";
+        box.style.display = 'block';
+        return;
+    }
+    let rest = n, p = 2, out = [];
+    while (p * p <= rest) {
+        let cnt = 0;
+        while (rest % p === 0) { rest /= p; cnt++; }
+        if (cnt > 0) out.push(cnt === 1 ? String(p) : p + '^' + cnt);
+        p += (p === 2) ? 1 : 2;
+    }
+    if (rest > 1) out.push(String(rest));
+    const resultStr = out.length ? out.join(' · ') : '1';
+    answer.textContent = n + ' = ' + resultStr;
+    steps.textContent = n + ' = ' + resultStr;
+    box.style.display = 'block';
+}
+function clearFactors() {
+    document.getElementById('factor-num').value = "";
+    document.getElementById('factors-result').style.display = 'none';
+    document.getElementById('factors-steps').textContent = "";
+}
+
+/* ============================================================
+   НОД И НОК
+   ============================================================ */
+function gcdSteps(a, b) {
+    a = Math.abs(a); b = Math.abs(b);
+    const steps = [];
+    let x = a, y = b;
+    while (y !== 0) {
+        const q = Math.floor(x / y);
+        const r = x % y;
+        steps.push(x + " = " + q + " · " + y + " + " + r);
+        const t = y; y = r; x = t;
+    }
+    return { g: x, steps };
+}
+function primeFactorsList(n) {
+    n = Math.abs(n);
+    if (n === 0) return "0";
+    const out = [];
+    let rest = n, p = 2;
+    while (p * p <= rest) {
+        let cnt = 0;
+        while (rest % p === 0) { rest /= p; cnt++; }
+        if (cnt > 0) out.push(cnt === 1 ? String(p) : p + "^" + cnt);
+        p += (p === 2) ? 1 : 2;
+    }
+    if (rest > 1) out.push(String(rest));
+    return out.length ? out.join(" · ") : "1";
+}
+function calcGcdLcm() {
+    const aEl = document.getElementById('gcd-a');
+    const bEl = document.getElementById('gcd-b');
+    const answer = document.getElementById('gcd-answer');
+    const steps = document.getElementById('gcd-steps');
+    const box = document.getElementById('gcd-result');
+    const a = parseInt(aEl.value, 10);
+    const b = parseInt(bEl.value, 10);
+    if (isNaN(a) || isNaN(b)) {
+        answer.textContent = "Введите два целых числа.";
+        steps.textContent = "";
+        box.style.display = 'block';
+        return;
+    }
+    if (a === 0 && b === 0) {
+        answer.textContent = "НОД(0, 0) и НОК(0, 0) не определены.";
+        steps.textContent = "";
+        box.style.display = 'block';
+        return;
+    }
+    const gRes = gcdSteps(a, b);
+    const g = gRes.g;
+    const lcm = (a === 0 || b === 0) ? 0 : Math.abs(Math.round((Math.abs(a) / g) * Math.abs(b)));
+    answer.innerHTML = "НОД(" + a + ", " + b + ") = <b>" + g + "</b> · НОК(" + a + ", " + b + ") = <b>" + lcm + "</b>";
+    const st = [];
+    st.push("Шаг 1. Алгоритм Евклида: делим с остатком, пока остаток не станет 0.");
+    if (gRes.steps.length === 0) {
+        st.push("Оба числа — нули, общих делителей нет.");
+    } else {
+        gRes.steps.forEach(s => st.push("  " + s));
+        st.push("Последний ненулевой остаток — это НОД: " + g + ".");
+    }
+    st.push("");
+    st.push("Шаг 2. НОК через НОД: НОК = (|" + a + "| / " + g + ") · |" + b + "| = " + lcm + ".");
+    st.push("");
+    st.push("Шаг 3. Разложение на простые множители: " + a + " = " + primeFactorsList(a) + "; " + b + " = " + primeFactorsList(b) + ".");
+    steps.textContent = st.join("\n");
+    box.style.display = 'block';
+}
+function clearGcdLcm() {
+    document.getElementById('gcd-a').value = "";
+    document.getElementById('gcd-b').value = "";
+    document.getElementById('gcd-result').style.display = 'none';
+    document.getElementById('gcd-steps').textContent = "";
+}
+
+/* ============================================================
+   РЕШАТЕЛЬ УРАВНЕНИЙ
+   ============================================================ */
+function solveEquation() {
+    const raw = document.getElementById('equation-input').value.trim();
+    const answer = document.getElementById('solution-answer');
+    const steps = document.getElementById('solution-steps');
+    const box = document.getElementById('equation-result');
+    if (!raw) { answer.textContent = "Введите уравнение."; steps.textContent = ""; box.style.display = 'block'; return; }
+    const parts = raw.split('=');
+    if (parts.length !== 2) { answer.textContent = "В уравнении должен быть ровно один знак «=»."; steps.textContent = ""; box.style.display = 'block'; return; }
+    const left = parts[0].trim(), right = parts[1].trim();
+    if (!left || !right) { answer.textContent = "По обе стороны от «=» должно быть выражение."; steps.textContent = ""; box.style.display = 'block'; return; }
+
+    const normAll = normalizeUnicodeOps(left + ' ' + right);
+    const normMixed = normalizeMixedNumbers(normAll);
+
+    if (/x\s*\^\s*[3-9]|x\s*\^\s*\d{2,}/i.test(normMixed)) {
+        answer.textContent = "Уравнения степени 3 и выше не поддерживаются.";
+        steps.textContent = "";
+        box.style.display = 'block';
+        return;
+    }
+    const hasSquare = /x\s*\^\s*2|x\s*\*\s*x/i.test(normMixed);
+
+    try {
+        if (!hasSquare) {
+            if (/\/\s*[^()]*x/i.test(normMixed)) {
+                answer.textContent = "Уравнения с x в знаменателе не поддерживаются (дробно-рациональные).";
+                steps.textContent = "";
+                box.style.display = 'block';
+                return;
+            }
+            const l0 = evalExpr(left, 0), l1 = evalExpr(left, 1);
+            const r0 = evalExpr(right, 0), r1 = evalExpr(right, 1);
+            const g0 = l0 - r0, g1 = l1 - r1;
+            const coef = g1 - g0;
+            steps.textContent = 'При x=0: ' + fmtDecimal(l0) + ' − ' + fmtDecimal(r0) + ' = ' + fmtDecimal(g0)
+                + '\nПри x=1: ' + fmtDecimal(l1) + ' − ' + fmtDecimal(r1) + ' = ' + fmtDecimal(g1)
+                + '\nКоэффициент при x: ' + fmtDecimal(coef);
+            if (Math.abs(coef) < 1e-12) {
+                answer.textContent = (Math.abs(g0) < 1e-12)
+                    ? "Любое x — равенство верно всегда."
+                    : "Нет решений: равенство не выполняется ни при каком x.";
+            } else {
+                const x = -g0 / coef;
+                const fr = floatToFraction(x);
+                answer.textContent = 'x = ' + fmtFraction(fr.num, fr.den)
+                    + (fr.den !== 1 ? '  (≈ ' + fmtDecimal(x) + ')' : '');
+            }
+        } else {
+            const f = (xv) => evalExpr(left, xv) - evalExpr(right, xv);
+            const c = f(0);
+            const f1 = f(1);
+            const fm1 = f(-1);
+            const a = (f1 + fm1 - 2 * c) / 2;
+            const b = (f1 - fm1) / 2;
+            steps.textContent = 'Уравнение квадратное: a=' + fmtDecimal(a) + ', b=' + fmtDecimal(b) + ', c=' + fmtDecimal(c);
+            if (Math.abs(a) < 1e-12) {
+                if (Math.abs(b) < 1e-12) {
+                    answer.textContent = (Math.abs(c) < 1e-12) ? "Любое x — равенство верно всегда." : "Нет решений.";
+                } else {
+                    const x = -c / b;
+                    const fr = floatToFraction(x);
+                    answer.textContent = 'x = ' + fmtFraction(fr.num, fr.den);
+                }
+            } else {
+                const D = b * b - 4 * a * c;
+                steps.textContent += '\nДискриминант D = ' + fmtDecimal(D);
+                if (D < -1e-12) {
+                    answer.textContent = "Действительных корней нет (D < 0).";
+                } else if (Math.abs(D) < 1e-12) {
+                    const x = -b / (2 * a);
+                    const fr = floatToFraction(x);
+                    answer.textContent = 'x = ' + fmtFraction(fr.num, fr.den) + ' (один корень)';
+                } else {
+                    const sq = Math.sqrt(D);
+                    const x1 = (-b - sq) / (2 * a);
+                    const x2 = (-b + sq) / (2 * a);
+                    const fr1 = floatToFraction(x1), fr2 = floatToFraction(x2);
+                    answer.textContent = 'x₁ = ' + fmtFraction(fr1.num, fr1.den)
+                        + (fr1.den !== 1 ? ' (≈ ' + fmtDecimal(x1) + ')' : '')
+                        + ';   x₂ = ' + fmtFraction(fr2.num, fr2.den)
+                        + (fr2.den !== 1 ? ' (≈ ' + fmtDecimal(x2) + ')' : '');
+                }
+            }
+        }
+    } catch (e) {
+        answer.textContent = "Ошибка: " + e.message;
+        steps.textContent = "";
+    }
+    box.style.display = 'block';
+}
+function clearEquation() {
+    document.getElementById('equation-input').value = "";
+    document.getElementById('equation-result').style.display = 'none';
+    document.getElementById('solution-steps').textContent = "";
+}
+
+/* ============================================================
+   ПРОЦЕНТЫ
+   ============================================================ */
+function pPick(scenario) {
+    ['of','share','change','back'].forEach(s => {
+        document.getElementById('p-row-' + s).classList.toggle('hidden', s !== scenario);
+        document.getElementById('p-btn-' + s).classList.toggle('active', s === scenario);
+    });
+}
+function percentCalculate() {
+    const scen = document.querySelector('.p-scen-btn.active').dataset.scen;
+    const answer = document.getElementById('percent-answer');
+    const steps = document.getElementById('percent-steps');
+    const box = document.getElementById('percent-result');
+    const show = (v, s) => { answer.textContent = v; steps.textContent = s; box.style.display = 'block'; };
+    const showErr = (msg) => { answer.textContent = msg; steps.textContent = ""; box.style.display = 'block'; };
+    const need = (id, label) => {
+        const raw = document.getElementById(id).value;
+        if (String(raw).trim() === '') { showErr("Заполните поле «" + label + "»."); return null; }
+        const r = parseDecimalStrict(raw);
+        if (r.error) { showErr(r.error); return null; }
+        return r.value;
+    };
+    if (scen === 'of') {
+        const num = need('p-num', 'Число'); if (num === null) return;
+        const pct = need('p-percent', 'Процент'); if (pct === null) return;
+        show(fmtDecimal(num * pct / 100), num + ' × ' + pct + ' / 100 = ' + fmtDecimal(num * pct / 100));
+    } else if (scen === 'share') {
+        const part = need('p-part', 'Часть'); if (part === null) return;
+        const whole = need('p-whole', 'Целое'); if (whole === null) return;
+        if (whole === 0) { showErr("Целое не может быть нулём."); return; }
+        show(fmtDecimal(part / whole * 100) + '%', part + ' / ' + whole + ' × 100 = ' + fmtDecimal(part / whole * 100) + '%');
+    } else if (scen === 'change') {
+        const num = need('c-num', 'Число'); if (num === null) return;
+        const pct = need('c-percent', 'Процент'); if (pct === null) return;
+        if (Math.abs(pct) > 100) { showErr("Процент по модулю не должен превышать 100."); return; }
+        const dir = document.getElementById('c-dir').value;
+        const res = dir === 'plus' ? num * (1 + pct / 100) : num * (1 - pct / 100);
+        show(fmtDecimal(res), num + ' × (1 ' + (dir === 'plus' ? '+' : '−') + ' ' + pct + '/100) = ' + fmtDecimal(res));
+    } else if (scen === 'back') {
+        const fin = need('b-final', 'Число после изменения'); if (fin === null) return;
+        const pct = need('b-percent', 'Процент'); if (pct === null) return;
+        if (Math.abs(pct) > 100) { showErr("Процент по модулю не должен превышать 100."); return; }
+        const dir = document.getElementById('b-dir').value;
+        const factor = dir === 'plus' ? (1 + pct / 100) : (1 - pct / 100);
+        if (Math.abs(factor) < 1e-12) { showErr("Обратная задача не имеет решения: множитель равен нулю."); return; }
+        const res = fin / factor;
+        show(fmtDecimal(res), fin + ' / (1 ' + (dir === 'plus' ? '+' : '−') + ' ' + pct + '/100) = ' + fmtDecimal(res));
+    }
+}
+function clearPercent() {
+    ['p-num','p-percent','p-part','p-whole','c-num','c-percent','b-final','b-percent'].forEach(id => { document.getElementById(id).value = ""; });
+    document.getElementById('percent-result').style.display = 'none';
+    document.getElementById('percent-steps').textContent = "";
+}
+
+/* ============================================================
+   РЕШИТЬ ПРИМЕР
+   ============================================================ */
+function solveExpression() {
+    const raw = document.getElementById('expr-input').value.trim();
+    const answer = document.getElementById('expr-answer');
+    const stepsEl = document.getElementById('expr-steps');
+    const box = document.getElementById('expr-result');
+    if (!raw) { answer.textContent = "Введите пример."; stepsEl.textContent = ""; box.style.display = 'block'; return; }
+    try {
+        const v = evalExpr(raw, undefined);
+        if (!isFinite(v)) {
+            answer.textContent = "Результат не определён (деление на ноль или переполнение).";
+            stepsEl.textContent = "";
+            box.style.display = 'block';
+            return;
+        }
+        const fr = floatToFraction(v);
+        const fracStr = fmtFraction(fr.num, fr.den);
+        answer.textContent = "= " + fracStr + (fr.den !== 1 ? '  (≈ ' + fmtDecimal(v) + ')' : '');
+        let stepsText = raw + ' = ' + fracStr + (fr.den !== 1 ? '  (≈ ' + fmtDecimal(v) + ')' : '');
+        try {
+            const st = solveSteps(raw);
+            if (st.length) stepsText += '\n\nПо шагам:\n' + st.join('\n');
+        } catch (e) {}
+        stepsEl.textContent = stepsText;
+    } catch (e) {
+        answer.textContent = "Ошибка: " + e.message;
+        stepsEl.textContent = "";
+    }
+    box.style.display = 'block';
+}
+function clearExpression() {
+    document.getElementById('expr-input').value = "";
+    document.getElementById('expr-result').style.display = 'none';
+    document.getElementById('expr-steps').textContent = "";
+}
+
+/* ============================================================
+   ГЕОМЕТРИЯ
+   ============================================================ */
+const PI = 3.14;
+const GEO = {
+    rectP:   { name: 'Периметр прямоугольника: P = 2(a + b)', labels: ['Сторона a', 'Сторона b', 'Периметр P'] },
+    rectS:   { name: 'Площадь прямоугольника: S = a · b',   labels: ['Сторона a', 'Сторона b', 'Площадь S'] },
+    squareP: { name: 'Периметр квадрата: P = 4a',            labels: ['Сторона a', '', 'Периметр P'] },
+    squareS: { name: 'Площадь квадрата: S = a²',             labels: ['Сторона a', '', 'Площадь S'] },
+    circleC: { name: 'Длина окружности: C = 2πr',            labels: ['Радиус r', '', 'Длина окружности C'] },
+    circleS: { name: 'Площадь круга: S = πr²',               labels: ['Радиус r', '', 'Площадь S'] },
+    circleD: { name: 'Диаметр окружности: d = 2r',           labels: ['Радиус r', '', 'Диаметр d'] },
+    cubeV: { name: 'Объём куба: V = a³',                     labels: ['Ребро a', '', 'Объём V'] },
+    parallelepipedV: { name: 'Объём параллелепипеда: V = a·b·c', labels: ['Сторона a', 'Сторона b', 'Сторона c', 'Объём V'] },
+    sphereV: { name: 'Объём шара: V = 4/3·π·r³',             labels: ['Радиус r', '', 'Объём V'] },
+    triangleS: { name: 'Площадь треугольника: S = √(p(p−a)(p−b)(p−c))', labels: ['Сторона a', 'Сторона b', 'Сторона c', 'Площадь S'] },
+    triangleAngles: { name: 'Углы треугольника: теорема косинусов', labels: ['Сторона a', 'Сторона b', 'Сторона c', '∠A (°)'] },
+};
+function geoParse(s) {
+    if (s === undefined || s === null) return { empty: true };
+    s = String(s).trim();
+    if (s === '' || s === '?') return { empty: true };
+    if (/\/\s*0(\D|$)/.test(s)) return { error: 'Деление на ноль: знаменатель не может быть нулём.' };
+    const p = parseMixedNumber(s);
+    if (p.den === 0) return { error: 'Деление на ноль.' };
+    return { value: p.num / p.den };
+}
+function geoLabels() {
+    const cfg = GEO[document.getElementById('geo-type').value];
+    document.getElementById('geo1-label').textContent = cfg.labels[0];
+    document.getElementById('geo2-label').textContent = cfg.labels[1];
+    document.getElementById('geo3-label').textContent = cfg.labels[2];
+    document.getElementById('geo4-label').textContent = cfg.labels[3] !== undefined ? cfg.labels[3] : '';
+    document.getElementById('geo-row-2').classList.toggle('hidden', cfg.labels[1] === '');
+    document.getElementById('geo-row-3').classList.toggle('hidden', cfg.labels[2] === '');
+    document.getElementById('geo-row-4').classList.toggle('hidden', cfg.labels[3] === undefined || cfg.labels[3] === '');
+}
+function geoStripNeg(input) {
+    const cleaned = String(input.value).replace(/[-\u2212\u2013\u2014]/g, '');
+    if (cleaned !== input.value) input.value = cleaned;
+}
+function geoSolve() {
+    const type = document.getElementById('geo-type').value;
+    const cfg = GEO[type];
+    const raw = [document.getElementById('geo1').value, document.getElementById('geo2').value, document.getElementById('geo3').value, document.getElementById('geo4').value];
+    const used = [cfg.labels[0] !== '', cfg.labels[1] !== '', cfg.labels[2] !== '', cfg.labels[3] !== undefined && cfg.labels[3] !== ''];
+    const parsed = raw.map(geoParse);
+    const answer = document.getElementById('geo-answer');
+    const steps = document.getElementById('geo-steps');
+    const show = (a, s) => { answer.textContent = a; steps.textContent = s; document.getElementById('geo-result').style.display = 'block'; };
+    for (let i = 0; i < 4; i++) if (used[i] && parsed[i].error) { show('Ошибка: ' + parsed[i].error, ''); return; }
+    const v = parsed.map(p => (p.empty ? null : p.value));
+    const known = v.map((x, i) => used[i] && x !== null);
+    const missingIdx = [];
+    for (let i = 0; i < 4; i++) if (used[i] && !known[i]) missingIdx.push(i);
+    for (let i = 0; i < 4; i++) if (used[i] && v[i] !== null && v[i] < 0) {
+        show('Отрицательное число: длина, периметр и площадь не могут быть меньше нуля.', '');
+        return;
+    }
+    if (missingIdx.length > 1) { show('Заполните известные значения, пустым оставьте только то, что нужно найти.', ''); return; }
+    if (missingIdx.length === 0) {
+        let ok = false, checkStr = '';
+        if (type === 'rectP') { ok = Math.abs(2 * (v[0] + v[1]) - v[2]) < 1e-9; checkStr = '2·(' + fmtDecimal(v[0]) + ' + ' + fmtDecimal(v[1]) + ') = ' + fmtDecimal(2 * (v[0] + v[1])) + '; введено P = ' + fmtDecimal(v[2]); }
+        else if (type === 'rectS') { ok = Math.abs(v[0] * v[1] - v[2]) < 1e-9; checkStr = fmtDecimal(v[0]) + '·' + fmtDecimal(v[1]) + ' = ' + fmtDecimal(v[0] * v[1]) + '; введено S = ' + fmtDecimal(v[2]); }
+        else if (type === 'squareP') { ok = Math.abs(4 * v[0] - v[2]) < 1e-9; checkStr = '4·' + fmtDecimal(v[0]) + ' = ' + fmtDecimal(4 * v[0]) + '; введено P = ' + fmtDecimal(v[2]); }
+        else if (type === 'squareS') { ok = Math.abs(v[0] * v[0] - v[2]) < 1e-9; checkStr = fmtDecimal(v[0]) + '² = ' + fmtDecimal(v[0] * v[0]) + '; введено S = ' + fmtDecimal(v[2]); }
+        else if (type === 'circleC') { ok = Math.abs(2 * PI * v[0] - v[2]) < 1e-9; checkStr = '2·π·' + fmtDecimal(v[0]) + ' = ' + fmtDecimal(2 * PI * v[0]) + '; введено C = ' + fmtDecimal(v[2]); }
+        else if (type === 'circleS') { ok = Math.abs(PI * v[0] * v[0] - v[2]) < 1e-9; checkStr = 'π·' + fmtDecimal(v[0]) + '² = ' + fmtDecimal(PI * v[0] * v[0]) + '; введено S = ' + fmtDecimal(v[2]); }
+        else if (type === 'circleD') { ok = Math.abs(2 * v[0] - v[2]) < 1e-9; checkStr = '2·' + fmtDecimal(v[0]) + ' = ' + fmtDecimal(2 * v[0]) + '; введено d = ' + fmtDecimal(v[2]); }
+        show(ok ? 'Все значения согласованы — искать нечего.' : 'Значения не согласованы: ' + checkStr, cfg.name);
+        return;
+    }
+    const mi = missingIdx[0];
+    const a = v[0], b = v[1], c = v[2], d = v[3];
+    let res = 0, stepsText = cfg.name + '\n';
+    try {
+        if (type === 'rectP') {
+            if (mi === 2) { res = 2 * (a + b); stepsText += 'P = 2·(' + a + ' + ' + b + ') = ' + fmtDecimal(res); }
+            else if (mi === 0) { res = c / 2 - b; stepsText += 'a = P/2 − b = ' + fmtDecimal(c) + '/2 − ' + fmtDecimal(b) + ' = ' + fmtDecimal(res); }
+            else { res = c / 2 - a; stepsText += 'b = P/2 − a = ' + fmtDecimal(c) + '/2 − ' + fmtDecimal(a) + ' = ' + fmtDecimal(res); }
+        } else if (type === 'rectS') {
+            if (mi === 2) { res = a * b; stepsText += 'S = a·b = ' + fmtDecimal(a) + '·' + fmtDecimal(b) + ' = ' + fmtDecimal(res); }
+            else if (mi === 0) { if (b === 0) throw new Error('Деление на ноль: сторона b не может быть нулём.'); res = c / b; stepsText += 'a = S/b = ' + fmtDecimal(c) + '/' + fmtDecimal(b) + ' = ' + fmtDecimal(res); }
+            else { if (a === 0) throw new Error('Деление на ноль: сторона a не может быть нулём.'); res = c / a; stepsText += 'b = S/a = ' + fmtDecimal(c) + '/' + fmtDecimal(a) + ' = ' + fmtDecimal(res); }
+        } else if (type === 'squareP') {
+            if (mi === 2) { res = 4 * a; stepsText += 'P = 4a = 4·' + fmtDecimal(a) + ' = ' + fmtDecimal(res); }
+            else { res = c / 4; stepsText += 'a = P/4 = ' + fmtDecimal(c) + '/4 = ' + fmtDecimal(res); }
+        } else if (type === 'squareS') {
+            if (mi === 2) { res = a * a; stepsText += 'S = a² = ' + fmtDecimal(a) + '² = ' + fmtDecimal(res); }
+            else { if (c < 0) throw new Error('Площадь не может быть отрицательной.'); res = Math.sqrt(c); stepsText += 'a = √S = √' + fmtDecimal(c) + ' = ' + fmtDecimal(res); }
+        } else if (type === 'circleC') {
+            if (mi === 2) { res = 2 * PI * a; stepsText += 'C = 2πr = 2·π·' + fmtDecimal(a) + ' = ' + fmtDecimal(res); }
+            else { if (c === 0) throw new Error('Длина окружности не может быть нулём.'); res = c / (2 * PI); stepsText += 'r = C/(2π) = ' + fmtDecimal(c) + '/(2π) = ' + fmtDecimal(res); }
+        } else if (type === 'circleS') {
+            if (mi === 2) { res = PI * a * a; stepsText += 'S = πr² = π·' + fmtDecimal(a) + '² = ' + fmtDecimal(res); }
+            else { if (c < 0) throw new Error('Площадь не может быть отрицательной.'); res = Math.sqrt(c / PI); stepsText += 'r = √(S/π) = √(' + fmtDecimal(c) + '/π) = ' + fmtDecimal(res); }
+        } else if (type === 'circleD') {
+            if (mi === 2) { res = 2 * a; stepsText += 'd = 2r = 2·' + fmtDecimal(a) + ' = ' + fmtDecimal(res); }
+            else { res = c / 2; stepsText += 'r = d/2 = ' + fmtDecimal(c) + '/2 = ' + fmtDecimal(res); }
+        } else if (type === 'cubeV') {
+            if (mi === 2) { res = a * a * a; stepsText += 'V = a³ = ' + fmtDecimal(a) + '³ = ' + fmtDecimal(res); }
+            else { if (c < 0) throw new Error('Объём не может быть отрицательным.'); res = Math.cbrt(c); stepsText += 'a = ∛V = ∛' + fmtDecimal(c) + ' = ' + fmtDecimal(res); }
+        } else if (type === 'parallelepipedV') {
+            if (mi === 3) { if (a === 0 || b === 0 || c === 0) throw new Error('Стороны a, b и c не могут быть нулём.'); res = a * b * c; stepsText += 'V = a·b·c = ' + fmtDecimal(a) + '·' + fmtDecimal(b) + '·' + fmtDecimal(c) + ' = ' + fmtDecimal(res); }
+            else if (mi === 0) { if (b === 0 || c === 0) throw new Error('Деление на ноль: стороны b и c не могут быть нулём.'); res = d / (b * c); stepsText += 'a = V/(b·c) = ' + fmtDecimal(d) + '/(' + fmtDecimal(b) + '·' + fmtDecimal(c) + ') = ' + fmtDecimal(res); }
+            else if (mi === 1) { if (a === 0 || c === 0) throw new Error('Деление на ноль: стороны a и c не могут быть нулём.'); res = d / (a * c); stepsText += 'b = V/(a·c) = ' + fmtDecimal(d) + '/(' + fmtDecimal(a) + '·' + fmtDecimal(c) + ') = ' + fmtDecimal(res); }
+            else { if (a === 0 || b === 0) throw new Error('Деление на ноль: стороны a и b не могут быть нулём.'); res = d / (a * b); stepsText += 'c = V/(a·b) = ' + fmtDecimal(d) + '/(' + fmtDecimal(a) + '·' + fmtDecimal(b) + ') = ' + fmtDecimal(res); }
+        } else if (type === 'sphereV') {
+            if (mi === 2) { res = 4 / 3 * PI * a * a * a; stepsText += 'V = 4/3·π·r³ = 4/3·π·' + fmtDecimal(a) + '³ = ' + fmtDecimal(res); }
+            else { if (c < 0) throw new Error('Объём не может быть отрицательным.'); res = Math.cbrt(3 * c / (4 * PI)); stepsText += 'r = ∛(3V/(4π)) = ∛(3·' + fmtDecimal(c) + '/(4π)) = ' + fmtDecimal(res); }
+        } else if (type === 'triangleS') {
+            if (a <= 0 || b <= 0 || c <= 0) throw new Error('Стороны треугольника должны быть положительными.');
+            const p = (a + b + c) / 2;
+            const under = p * (p - a) * (p - b) * (p - c);
+            if (under < 0) throw new Error('Такой треугольник не существует: проверьте стороны.');
+            if (mi === 3) { res = Math.sqrt(under); stepsText += 'p = (a+b+c)/2 = ' + fmtDecimal(p) + '; S = √(p(p−a)(p−b)(p−c)) = √(' + fmtDecimal(under) + ') = ' + fmtDecimal(res); }
+            else { show('В режиме площади по трём сторонам заполняются a, b, c; пустым оставляют только площадь S.', cfg.name); return; }
+        } else if (type === 'triangleAngles') {
+            if (a <= 0 || b <= 0 || c <= 0) throw new Error('Стороны треугольника должны быть положительными.');
+            if (mi !== 3) { show('В режиме углов заполняются все три стороны a, b, c; четвёртое поле не используется.', cfg.name); return; }
+            const cosA = (b * b + c * c - a * a) / (2 * b * c);
+            const cosB = (a * a + c * c - b * b) / (2 * a * c);
+            const cosC = (a * a + b * b - c * c) / (2 * a * b);
+            if (cosA < -1 || cosA > 1 || cosB < -1 || cosB > 1 || cosC < -1 || cosC > 1) throw new Error('Такой треугольник не существует: проверьте стороны.');
+            const A = Math.acos(cosA) * 180 / Math.PI;
+            const B = Math.acos(cosB) * 180 / Math.PI;
+            const C = Math.acos(cosC) * 180 / Math.PI;
+            stepsText += '∠A = arccos((b²+c²−a²)/(2bc)) = ' + fmtDecimal(A) + '°; ∠B = arccos((a²+c²−b²)/(2ac)) = ' + fmtDecimal(B) + '°; ∠C = arccos((a²+b²−c²)/(2ab)) = ' + fmtDecimal(C) + '°';
+            show('∠A = ' + fmtDecimal(A) + '°; ∠B = ' + fmtDecimal(B) + '°; ∠C = ' + fmtDecimal(C) + '°', stepsText);
+            return;
+        }
+    } catch (e) { show('Ошибка: ' + e.message, ''); return; }
+    if (!isFinite(res)) { show('Результат не определён.', stepsText); return; }
+    show('Ответ: ' + cfg.labels[mi] + ' = ' + fmtDecimal(res), stepsText);
+}
+function geoClear() {
+    document.getElementById('geo1').value = '';
+    document.getElementById('geo2').value = '';
+    document.getElementById('geo3').value = '';
+    document.getElementById('geo4').value = '';
+    document.getElementById('geo-result').style.display = 'none';
+    document.getElementById('geo-answer').textContent = '';
+    document.getElementById('geo-steps').textContent = '';
+}
+
+/* ============================================================
+   КОНВЕРТЕР
+   ============================================================ */
+const CONV = {
+    length: { name: 'Длина', units: {
+        mm: { name: 'Миллиметры', factor: 0.001 }, cm: { name: 'Сантиметры', factor: 0.01 },
+        m: { name: 'Метры', factor: 1 }, km: { name: 'Километры', factor: 1000 },
+        in: { name: 'Дюймы', factor: 0.0254 }, ft: { name: 'Футы', factor: 0.3048 },
+        yd: { name: 'Ярды', factor: 0.9144 }, mile: { name: 'Мили', factor: 1609.344 },
+        nmi: { name: 'Морские мили', factor: 1852 }
+    }},
+    mass: { name: 'Масса', units: {
+        mg: { name: 'Миллиграммы', factor: 0.000001 }, g: { name: 'Граммы', factor: 0.001 },
+        kg: { name: 'Килограммы', factor: 1 }, t: { name: 'Тонны', factor: 1000 },
+        ctr: { name: 'Центнеры', factor: 100 }, oz: { name: 'Унции', factor: 0.028349523125 },
+        lb: { name: 'Фунты', factor: 0.45359237 }, stone: { name: 'Стоуны', factor: 6.35029318 }
+    }},
+    area: { name: 'Площадь', units: {
+        mm2: { name: 'мм²', factor: 0.000001 }, cm2: { name: 'см²', factor: 0.0001 },
+        m2: { name: 'м²', factor: 1 }, a: { name: 'Ары (сотки)', factor: 100 },
+        ha: { name: 'Гектары', factor: 10000 }, km2: { name: 'км²', factor: 1000000 },
+        in2: { name: 'Дюймы²', factor: 0.00064516 }, ft2: { name: 'Футы²', factor: 0.09290304 },
+        acre: { name: 'Акры', factor: 4046.8564224 }
+    }},
+    volume: { name: 'Объём', units: {
+        ml: { name: 'Миллилитры', factor: 0.001 }, l: { name: 'Литры', factor: 1 },
+        m3: { name: 'м³', factor: 1000 }, cm3: { name: 'см³', factor: 0.001 },
+        tsp: { name: 'Чайные ложки', factor: 0.00492892159375 },
+        tbsp: { name: 'Столовые ложки', factor: 0.01478676478125 },
+        cup: { name: 'Чашки', factor: 0.2365882365 }, pint: { name: 'Пинты', factor: 0.473176473 },
+        gal: { name: 'Галлоны (US)', factor: 3.785411784 }
+    }},
+    speed: { name: 'Скорость', units: {
+        mps: { name: 'м/с', factor: 1 }, kmh: { name: 'км/ч', factor: 0.2777777777777778 },
+        mph: { name: 'мили/ч', factor: 0.44704 }, knot: { name: 'Узлы', factor: 0.5144444444444445 }
+    }},
+    time: { name: 'Время', units: {
+        ms: { name: 'Миллисекунды', factor: 0.001 }, s: { name: 'Секунды', factor: 1 },
+        min: { name: 'Минуты', factor: 60 }, h: { name: 'Часы', factor: 3600 },
+        d: { name: 'Дни', factor: 86400 }, wk: { name: 'Недели', factor: 604800 },
+        yr: { name: 'Годы (365 дн.)', factor: 31536000 }
+    }},
+    temperature: { name: 'Температура', special: true, units: {
+        C: { name: '°C — Цельсий' }, F: { name: '°F — Фаренгейт' }, K: { name: 'K — Кельвин' }
+    }},
+    data: { name: 'Данные', units: {
+        bit: { name: 'Биты', factor: 0.125 }, byte: { name: 'Байты', factor: 1 },
+        KB: { name: 'КБ', factor: 1024 }, MB: { name: 'МБ', factor: 1048576 },
+        GB: { name: 'ГБ', factor: 1073741824 }, TB: { name: 'ТБ', factor: 1099511627776 }
+    }}
+};
+let convCat = 'length';
+function convBuildCats() {
+    const box = document.getElementById('conv-cats');
+    box.innerHTML = '';
+    Object.keys(CONV).forEach(key => {
+        const b = document.createElement('button');
+        b.className = 'conv-cat-btn' + (key === convCat ? ' active' : '');
+        b.textContent = CONV[key].name;
+        b.onclick = () => { convCat = key; convBuildCats(); convFillUnits(); };
+        box.appendChild(b);
+    });
+}
+function convFillUnits() {
+    const cat = CONV[convCat];
+    const keys = Object.keys(cat.units);
+    ['conv-from', 'conv-to'].forEach((id, i) => {
+        const sel = document.getElementById(id);
+        sel.innerHTML = '';
+        keys.forEach(k => {
+            const opt = document.createElement('option');
+            opt.value = k;
+            opt.textContent = cat.units[k].name;
+            sel.appendChild(opt);
+        });
+        sel.value = keys[Math.min(i, keys.length - 1)];
+    });
+    if (cat.special) { document.getElementById('conv-from').value = 'C'; document.getElementById('conv-to').value = 'F'; }
+    else { document.getElementById('conv-from').value = keys[0]; document.getElementById('conv-to').value = keys[Math.min(1, keys.length - 1)]; }
+    convertUnits();
+}
+function convParse(str) {
+    if (!str) return NaN;
+    let s = String(str).trim().replace(',', '.');
+    if (s.indexOf('/') !== -1) { const p = parseMixedNumber(s); return p.den ? p.num / p.den : NaN; }
+    const r = parseDecimalStrict(s);
+    if (r.error) return NaN;
+    return r.value;
+}
+function convertTemp(v, from, to) {
+    let c;
+    if (from === 'C') c = v;
+    else if (from === 'F') c = (v - 32) * 5 / 9;
+    else c = v - 273.15;
+    if (to === 'C') return c;
+    if (to === 'F') return c * 9 / 5 + 32;
+    return c + 273.15;
+}
+function convertUnits() {
+    const cat = CONV[convCat];
+    const answer = document.getElementById('conv-answer');
+    const steps = document.getElementById('conv-steps');
+    const box = document.getElementById('conv-result');
+    const raw = document.getElementById('conv-input').value.trim();
+    if (raw === '') { box.style.display = 'none'; return; }
+    const v = convParse(raw);
+    if (isNaN(v)) { answer.textContent = 'Введите число.'; steps.textContent = ''; box.style.display = 'block'; return; }
+    const from = document.getElementById('conv-from').value;
+    const to = document.getElementById('conv-to').value;
+    const fromName = cat.units[from].name;
+    const toName = cat.units[to].name;
+    let res, stepsText;
+    if (cat.special) { res = convertTemp(v, from, to); stepsText = v + ' ' + fromName + ' → ' + fmtDecimal(res) + ' ' + toName; }
+    else { res = v * cat.units[from].factor / cat.units[to].factor; stepsText = v + ' × ' + cat.units[from].factor + ' / ' + cat.units[to].factor + ' = ' + fmtDecimal(res); }
+    answer.textContent = fmtDecimal(v) + ' ' + fromName + ' = ' + fmtDecimal(res) + ' ' + toName;
+    steps.textContent = stepsText;
+    box.style.display = 'block';
+}
+function swapUnits() {
+    const a = document.getElementById('conv-from'), b = document.getElementById('conv-to');
+    const tmp = a.value; a.value = b.value; b.value = tmp;
+    convertUnits();
+}
+function clearConvert() {
+    document.getElementById('conv-input').value = '';
+    document.getElementById('conv-result').style.display = 'none';
+    document.getElementById('conv-steps').textContent = '';
+}
+
+/* ============================================================
+   СРЕДНЕЕ
+   ============================================================ */
+function averageCalc() {
+    const raw = document.getElementById('avg-input').value.trim();
+    const answer = document.getElementById('avg-answer');
+    const steps = document.getElementById('avg-steps');
+    const box = document.getElementById('avg-result');
+    if (!raw) { answer.textContent = "Введите числа через точку с запятой."; steps.textContent = ""; box.style.display = 'block'; return; }
+    const parts = raw.split(';').map(s => s.trim()).filter(s => s !== '');
+    if (parts.length === 0) { answer.textContent = "Нет чисел для подсчёта."; steps.textContent = ""; box.style.display = 'block'; return; }
+    const values = [];
+    const bad = [];
+    for (let i = 0; i < parts.length; i++) {
+        const r = parseDecimalStrict(parts[i]);
+        if (r.error) bad.push('«' + parts[i] + '» (позиция ' + (i + 1) + ')');
+        else values.push(r.value);
+    }
+    if (bad.length) { answer.textContent = "Не удалось разобрать: " + bad.join(', '); steps.textContent = ""; box.style.display = 'block'; return; }
+    if (values.length === 0) { answer.textContent = "Нет чисел для подсчёта."; steps.textContent = ""; box.style.display = 'block'; return; }
+    const sum = values.reduce((a, b) => a + b, 0);
+    const avg = sum / values.length;
+    const fr = floatToFraction(avg);
+    answer.textContent = "= " + fmtFraction(fr.num, fr.den) + (fr.den !== 1 ? '  (≈ ' + fmtDecimal(avg) + ')' : '');
+    steps.textContent = "Чисел: " + values.length + "\nСумма: " + fmtDecimal(sum)
+        + "\nСреднее = сумма / количество = " + fmtDecimal(sum) + " / " + values.length + " = " + fmtDecimal(avg)
+        + (values.length <= 50 ? "\nЗначения: " + values.map(v => fmtDecimal(v)).join('; ') : "");
+    box.style.display = 'block';
+}
+function clearAverage() {
+    document.getElementById('avg-input').value = "";
+    document.getElementById('avg-result').style.display = 'none';
+    document.getElementById('avg-steps').textContent = "";
+}
+
+/* ============================================================
+   ПРОПОРЦИИ (из отдельного калькулятора)
+   ============================================================ */
+function updateHint() {
+    const type = document.querySelector('input[name="propType"]:checked').value;
+    const hint = document.getElementById('propHint');
+    if (type === 'direct') {
+        hint.innerHTML = '<b>Прямая зависимость:</b> при увеличении одной величины в несколько раз вторая увеличивается во столько же раз (уравнение: <b>A / C = B / D</b>). Оставьте одно поле пустым — оно будет найдено как <b>X</b>.';
+    } else {
+        hint.innerHTML = '<b>Обратная зависимость:</b> при увеличении одной величины в несколько раз вторая уменьшается во столько же раз (уравнение: <b>A / C = D / B</b>). Оставьте одно поле пустым — оно будет найдено как <b>X</b>.';
+    }
+}
+function highlightEmpty() {
+    ['valA', 'valB', 'valC', 'valD'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('unknown', el.value.trim() === '');
+    });
+}
+function resetProportion() {
+    ['valA', 'valB', 'valC', 'valD'].forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('propResult').style.display = 'none';
+    highlightEmpty();
+}
+function formatNum(num) { return Math.round(num * 1e6) / 1e6; }
+function showZeroError() {
+    const resBox = document.getElementById('propResult');
+    resBox.classList.add('error');
+    resBox.style.display = 'block';
+    resBox.innerHTML = '<b>Ошибка:</b> Деление на ноль невозможно.';
+}
+function solveProportion() {
+    const type = document.querySelector('input[name="propType"]:checked').value;
+    const inputs = [
+        { id: 'valA', name: 'A', val: document.getElementById('valA').value.trim() },
+        { id: 'valB', name: 'B', val: document.getElementById('valB').value.trim() },
+        { id: 'valC', name: 'C', val: document.getElementById('valC').value.trim() },
+        { id: 'valD', name: 'D', val: document.getElementById('valD').value.trim() }
+    ];
+    const emptyFields = inputs.filter(item => item.val === '');
+    const resBox = document.getElementById('propResult');
+    resBox.classList.remove('error');
+    if (emptyFields.length !== 1) {
+        resBox.classList.add('error');
+        resBox.style.display = 'block';
+        resBox.innerHTML = '<b>Ошибка:</b> Заполните ровно <b>три</b> поля и оставьте пустым только <b>одно</b> поле для неизвестного X.';
+        return;
+    }
+    const unknown = emptyFields[0].name;
+    const a = parseFloat(inputs[0].val);
+    const b = parseFloat(inputs[1].val);
+    const c = parseFloat(inputs[2].val);
+    const d = parseFloat(inputs[3].val);
+    let x = 0, eqText = '', formulaText = '';
+
+    if (type === 'direct') {
+        if (unknown === 'A') { if (d === 0) return showZeroError(); x = (b * c) / d; eqText = `x / ${c} = ${b} / ${d}`; formulaText = `x = (${b} × ${c}) / ${d}`; }
+        else if (unknown === 'B') { if (c === 0) return showZeroError(); x = (a * d) / c; eqText = `${a} / ${c} = x / ${d}`; formulaText = `x = (${a} × ${d}) / ${c}`; }
+        else if (unknown === 'C') { if (b === 0) return showZeroError(); x = (a * d) / b; eqText = `${a} / x = ${b} / ${d}`; formulaText = `x = (${a} × ${d}) / ${b}`; }
+        else if (unknown === 'D') { if (a === 0) return showZeroError(); x = (b * c) / a; eqText = `${a} / ${c} = ${b} / x`; formulaText = `x = (${b} × ${c}) / ${a}`; }
+    } else {
+        if (unknown === 'A') { if (b === 0) return showZeroError(); x = (c * d) / b; eqText = `x / ${c} = ${d} / ${b}`; formulaText = `x = (${c} × ${d}) / ${b}`; }
+        else if (unknown === 'B') { if (a === 0) return showZeroError(); x = (c * d) / a; eqText = `${a} / ${c} = ${d} / x`; formulaText = `x = (${c} × ${d}) / ${a}`; }
+        else if (unknown === 'C') { if (d === 0) return showZeroError(); x = (a * b) / d; eqText = `${a} / x = ${d} / ${b}`; formulaText = `x = (${a} × ${b}) / ${d}`; }
+        else if (unknown === 'D') { if (c === 0) return showZeroError(); x = (a * b) / c; eqText = `${a} / ${c} = x / ${b}`; formulaText = `x = (${a} × ${b}) / ${c}`; }
+    }
+    const formattedX = formatNum(x);
+    const typeLabel = type === 'direct' ? 'Прямая пропорциональность' : 'Обратная пропорциональность';
+    resBox.style.display = 'block';
+    resBox.innerHTML = `
+        <div class="result-title">Ответ: ${unknown} (x) = ${formattedX}</div>
+        <div class="step"><b>1. Тип зависимости:</b> ${typeLabel}</div>
+        <div class="step"><b>2. Составленная пропорция:</b> ${eqText}</div>
+        <div class="step"><b>3. Вычисление:</b> ${formulaText} = <b>${formattedX}</b></div>
+    `;
+}
+
+/* ============================================================
+   ФИЛЬТРЫ ВВОДА
+   ============================================================ */
+(function () {
+    const allowLetters = { 'equation-input': true };
+    document.querySelectorAll('input[type="text"], input[type="number"]').forEach(function (el) {
+        if (allowLetters[el.id]) return;
+        el.addEventListener('input', function () { this.value = this.value.replace(/[A-Za-zА-Яа-яЁё]/g, ''); });
+        el.addEventListener('keydown', function (e) { if (/^[A-Za-zА-Яа-яЁё]$/.test(e.key)) e.preventDefault(); });
+    });
+    const safeExpr = /[0-9+\-*/^().,\s×÷−–—²³]/;
+    const safeEq   = /[0-9+\-*/^().,\s xX=×÷−–—²³]/;
+    function attachFilter(id, regex) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', function () {
+            let out = '';
+            for (const ch of this.value) if (regex.test(ch)) out += ch;
+            if (out !== this.value) this.value = out;
+        });
+    }
+    attachFilter('expr-input', safeExpr);
+    attachFilter('equation-input', safeEq);
+    ['w1','n1','d1','w2','n2','d2','dec1','dec2','geo1','geo2','geo3','gcd-a','gcd-b'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', function () {
+            let s = this.value;
+            s = s.replace(/[^0-9\s.,\/-]/g, '');
+            s = s.replace(/(.)-/g, '$1');
+            this.value = s;
+        });
+    });
+    ['p-num','p-percent','p-part','p-whole','c-num','c-percent','b-final','b-percent'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', function () {
+            let s = this.value;
+            s = s.replace(/[^0-9\s.,-]/g, '');
+            s = s.replace(/(.)-/g, '$1');
+            this.value = s;
+        });
+    });
+    const convInput = document.getElementById('conv-input');
+    if (convInput) {
+        convInput.addEventListener('input', function () {
+            let s = this.value;
+            s = s.replace(/[^0-9\s.,\/-]/g, '');
+            s = s.replace(/(.)-/g, '$1');
+            this.value = s;
+        });
+    }
+    attachFilter('avg-input', /[0-9\s.,\/;×÷−–—-]/);
+})();
+
+document.addEventListener('DOMContentLoaded', function () {
+    geoLabels();
+    setMode('frac');
+    convBuildCats();
+    convFillUnits();
+    updateHint();
+    highlightEmpty();
+});
+</script>
+</body>
+</html>
